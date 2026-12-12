@@ -8,7 +8,7 @@ Thành viên: Trần Hoàng (nhóm trưởng), Bình, Huy Hoàng, Tùng. Hạn n
 | --- | --- | --- |
 | I | Vector embedding: embed tên thành viên và 3 tên ngẫu nhiên, cosine similarity, PCA 2D/3D, tìm tên gần nhất | `part1/` |
 | II | RAG hỏi đáp tài liệu tài chính (chỉ văn bản), giao diện Streamlit | `part2/` |
-| III | Giá 5 crypto gần thời gian thực (Alpaca → Redpanda → Flink), phân tích cảm xúc tin tức (CryptoPanic + FinBERT), dự báo, dashboard Streamlit | `part3/` |
+| III | Giá 5 crypto gần thời gian thực (Alpaca → Redpanda → Flink), phân tích cảm xúc tin tức (Alpaca News API + FinBERT, so sánh với CryptoBERT), dự báo, dashboard Streamlit | `part3/` |
 
 Quy ước chung (coin, topic, thời gian, đặt tên, git): [docs/DECISIONS.md](docs/DECISIONS.md).
 
