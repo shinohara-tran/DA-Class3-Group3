@@ -31,7 +31,9 @@ Nhóm trưởng Trần Hoàng chốt các quy ước dưới đây (thay cho bu�
 ## 4. Git
 
 - **Mỗi người làm trên nhánh của mình**, đặt tên `<tên>/<mã task>-<mô tả ngắn>`, ví dụ `binh/III02-producer`, `huy/III07-flink-image`, `tung/II05-rag-app`, `hoang/III12-news`.
-- **Không push thẳng vào `main`.** Mở pull request vào `main`, nhóm trưởng xem rồi gộp.
+- **Không push thẳng vào `main`.** Mở pull request vào `main`, rồi **tự bấm Merge**, không cần chờ ai duyệt.
+- **Ngoại lệ:** PR sửa file mà người khác dựa vào (`docs/schema.md`, `docker-compose.yml`, `docs/DECISIONS.md`) thì nhắn vào nhóm trước, chờ người dùng file đó đồng ý rồi mới merge.
+- **Trước khi bắt đầu task mới:** `git checkout main && git pull`, rồi mới tạo nhánh mới từ `main`.
 - **Commit message** ghi mã task ở đầu: `III02: producer gửi trades vào crypto.trades`.
 - **Không commit file `.env`** hay bất kỳ khoá API nào. Khoá đặt trong `.env` ở máy mình, mẫu ở `.env.example`.
 - Repo đã ép xuống dòng kiểu LF (`.gitattributes`), nên dùng máy Windows cũng không cần chỉnh gì thêm.
