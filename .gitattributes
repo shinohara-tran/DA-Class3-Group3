@@ -1,0 +1,8 @@
+# Ép xuống dòng kiểu LF để Windows không làm git báo sửa cả file
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.docx binary
+*.png binary
+*.jpg binary
+*.pdf binary

@@ -1,0 +1,33 @@
+# Khoá API: chỉ commit .env.example, không bao giờ commit .env
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Dữ liệu lớn hoặc sinh lại được (gửi qua Drive nếu cần)
+data/*.sqlite
+data/*.db
+data/recordings/
+data/raw/
+*.parquet
+
+# Docker volume gắn thư mục máy
+redpanda-data/
+flink-checkpoints/
+
+# Báo cáo: file tạm của Word
+report/~$*
+
+# IDE, hệ điều hành
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
