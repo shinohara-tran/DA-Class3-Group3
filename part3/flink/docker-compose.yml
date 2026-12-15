@@ -1,0 +1,51 @@
+# Task III07: cum Flink (JobManager + TaskManager) noi vao mang Docker cua Redpanda (docker-compose.yml o goc repo).
+#
+# Cach chay (tu thu muc goc repo, sau khi Redpanda da chay bang `docker compose up -d`):
+#   docker compose -f part3/flink/docker-compose.yml up -d --build
+#   # Flink Web UI: http://localhost:8081
+#   docker compose -f part3/flink/docker-compose.yml exec jobmanager flink run -d -py /opt/part3/flink/smoke_read_trades.py
+#   # Ket qua job thu: docker logs -f flink-taskmanager (dong +I[...])
+#   # Git Bash tren Windows tu doi /opt/... thanh C:/Program Files/Git/opt/...: dat MSYS_NO_PATHCONV=1 truoc lenh, hoac dung PowerShell
+#
+# Trong container, Redpanda o dia chi redpanda:9092; thu muc part3/ cua repo gan vao /opt/part3.
+
+name: da-group3-flink
+
+x-flink: &flink
+  build:
+    context: .
+  image: da-group3/flink:1.20.1-py311
+  volumes:
+    - ..:/opt/part3  # thu muc part3/ cua repo
+  networks:
+    - redpanda-net
+
+services:
+  jobmanager:
+    <<: *flink
+    container_name: flink-jobmanager
+    command: jobmanager
+    ports:
+      - "8081:8081"
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: jobmanager
+        python.executable: python
+        python.client.executable: python
+
+  taskmanager:
+    <<: *flink
+    container_name: flink-taskmanager
+    command: taskmanager
+    depends_on:
+      - jobmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: jobmanager
+        taskmanager.numberOfTaskSlots: 4
+        python.executable: python
+
+networks:
+  redpanda-net:
+    name: da-group3-net
+    external: true  # do docker-compose.yml o goc repo tao, nen phai bat Redpanda truoc
