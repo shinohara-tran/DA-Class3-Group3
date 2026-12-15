@@ -52,10 +52,10 @@ def oracle(events: list[dict]) -> dict:
     return out
 
 
-def read_topic(bootstrap: str, idle_s: float) -> list[dict]:
+def read_topic(bootstrap: str, idle_s: float, topic: str = "crypto.ohlcv") -> list[dict]:
     c = Consumer({"bootstrap.servers": bootstrap, "group.id": f"check-ohlcv-{os.getpid()}",
                   "auto.offset.reset": "earliest", "enable.auto.commit": False})
-    c.subscribe(["crypto.ohlcv"])
+    c.subscribe([topic])
     rows, idle = [], 0.0
     while idle < idle_s:
         msg = c.poll(1.0)
