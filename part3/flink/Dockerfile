@@ -1,5 +1,5 @@
 # Task III07: image Flink 1.20 co PyFlink (Python 3.11) va Kafka connector de doc topic Redpanda.
-# Build: docker compose -f docker-compose.yml -f docker-compose.flink.yml build
+# Build: docker compose -f part3/flink/docker-compose.yml build
 FROM flink:1.20.1-scala_2.12-java17
 
 # Python 3.11 theo quy uoc nhom (docs/DECISIONS.md muc 5); PyFlink 1.20 ho tro 3.8-3.11.

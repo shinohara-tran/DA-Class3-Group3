@@ -1,8 +1,8 @@
 """Task III07: job thu PyFlink doc topic crypto.trades tu Redpanda va in ra log TaskManager.
 
 Muc dich: kiem tra image Flink co du PyFlink + Kafka connector, va doc dung schema (docs/schema.md 2.1).
-Chay trong cum Flink (xem docker-compose.flink.yml):
-    flink run -py /opt/part3/flink/smoke_read_trades.py
+Chay trong cum Flink (xem part3/flink/docker-compose.yml):
+    flink run -d -py /opt/part3/flink/smoke_read_trades.py
 Xem ket qua: docker logs -f flink-taskmanager
 """
 
