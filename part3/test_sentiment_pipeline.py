@@ -1,0 +1,88 @@
+"""Test logic III12–III15 bang du lieu gia, khong can Alpaca, Redpanda hay tai model.
+
+    python -m pytest part3/test_sentiment_pipeline.py -q
+"""
+
+import json
+import sqlite3
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).parent))
+import compare_sentiment_models as cmp  # noqa: E402
+import news_producer as npd  # noqa: E402
+import sentiment as snt  # noqa: E402
+import sentiment_leadlag as ll  # noqa: E402
+
+
+def test_to_news_raw_maps_symbols_and_drops_other_coins():
+    item = SimpleNamespace(id=1, headline=" BTC jumps ", summary=None, url="u", source="Benzinga", author="",
+                           created_at="2026-12-15T08:25:00Z", symbols=["BTCUSD", "COIN", "ETHUSD"])
+    m = npd.to_news_raw(item)
+    assert m["symbols"] == ["BTC/USD", "ETH/USD"] and m["title"] == "BTC jumps"
+    assert m["news_id"] == "1" and m["source"] == "benzinga" and m["author"] is None
+    assert m["published_at"] == "2026-12-15T08:25:00Z" and m["summary"] == ""
+    assert npd.to_news_raw({"id": 2, "headline": "x", "symbols": ["AAPL"]}) is None
+
+
+def test_sink_dedups_across_runs(tmp_path):
+    out = tmp_path / "raw.jsonl"
+    msg = npd.to_news_raw({"id": 7, "headline": "DOGE", "symbols": ["DOGEUSD"], "created_at": "2026-01-01T00:00:00Z"})
+    s = npd.Sink(out, None)
+    assert s.put(msg) and not s.put(msg)
+    s.close()
+    s2 = npd.Sink(out, None)  # chay lai: tin cu khong ghi lan 2
+    assert not s2.put(msg)
+    s2.close()
+    assert len(out.read_text().splitlines()) == 1
+
+
+def test_to_sentiment_score_and_label():
+    r = snt.to_sentiment({"news_id": "1", "title": "t", "symbols": ["BTC/USD"]},
+                         {"positive": 0.7, "negative": 0.1, "neutral": 0.2})
+    assert r["label"] == "positive" and r["score"] == 0.6
+    assert set(r) >= {"url", "published_at", "prob_neutral", "scored_at"}
+
+
+def test_score_file_resumes(tmp_path):
+    raw = tmp_path / "raw.jsonl"
+    raw.write_text("\n".join(json.dumps({"news_id": str(i), "title": f"t{i}", "symbols": ["BTC/USD"]}) for i in range(5)))
+    out = tmp_path / "sent.jsonl"
+    stub = lambda titles: [{"positive": 0.1, "negative": 0.8, "neutral": 0.1}] * len(titles)
+    assert snt.score_file(raw, out, stub, batch=2) == 5
+    assert snt.score_file(raw, out, stub) == 0  # chay lai khong cham trung
+    assert json.loads(out.read_text().splitlines()[0])["label"] == "negative"
+
+
+def test_sample_and_evaluate(tmp_path):
+    raw = tmp_path / "raw.jsonl"
+    raw.write_text("\n".join(json.dumps({"news_id": str(i), "title": f"t{i}", "symbols": [c]})
+                             for i, c in enumerate(["BTC/USD", "ETH/USD"] * 30)))
+    picked = cmp.sample(raw, tmp_path / "lab.csv", per_coin=20)
+    assert len(picked) == 40 and len({p["news_id"] for p in picked}) == 40
+    rows = [{"label": l} for l in ["positive", "neutral", "negative", "neutral"]]
+    summary, matrix = cmp.evaluate(rows, {"A": ["positive", "neutral", "negative", "neutral"],
+                                          "B": ["neutral"] * 4})
+    assert summary[1][1] == 1.0 and summary[2][1] == 0.5 and summary[3][0] == "A so với B"
+    assert len(matrix) == 1 + 2 * 3
+
+
+def test_leadlag_finds_next_hour_signal(tmp_path):
+    rng = np.random.default_rng(0)
+    hours = pd.date_range("2025-01-01", periods=400, freq="h", tz="UTC")
+    s = rng.normal(size=len(hours))
+    ret = np.r_[0, 0.01 * s[:-1]] + rng.normal(scale=0.001, size=len(hours))  # ret[h] theo sent[h-1]
+    close = 100 * np.exp(np.cumsum(ret))
+    db = tmp_path / "h.sqlite"
+    with sqlite3.connect(db) as c:
+        pd.DataFrame({"symbol": "BTC/USD", "timestamp": hours.strftime("%Y-%m-%dT%H:%M:%SZ"), "close": close}) \
+            .to_sql("ohlcv_1h", c, index=False)
+    sent = tmp_path / "s.jsonl"
+    sent.write_text("\n".join(json.dumps({"symbols": ["BTC/USD"], "published_at": (h + pd.Timedelta(minutes=30)).isoformat(),
+                                          "score": float(v), "label": "neutral"}) for h, v in zip(hours, s)))
+    t = ll.leadlag(ll.hourly_sentiment(sent), ll.hourly_returns(db)).query("coin == 'Tất cả'").set_index("lag_gio")
+    assert t.loc[1, "pearson"] > 0.9 and abs(t.loc[0, "pearson"]) < 0.2
