@@ -86,3 +86,11 @@ def test_leadlag_finds_next_hour_signal(tmp_path):
                                           "score": float(v), "label": "neutral"}) for h, v in zip(hours, s)))
     t = ll.leadlag(ll.hourly_sentiment(sent), ll.hourly_returns(db)).query("coin == 'Tất cả'").set_index("lag_gio")
     assert t.loc[1, "pearson"] > 0.9 and abs(t.loc[0, "pearson"]) < 0.2
+
+
+def test_keywords_detect_coins_in_untagged_news():
+    m = lambda t: (npd.to_news_raw({"id": 1, "headline": t, "symbols": ["MSTR"]}) or {}).get("symbols")
+    assert m("Bitcoin tops $100K as ETH lags") == ["BTC/USD", "ETH/USD"]
+    assert m("Solana, Litecoin and Dogecoin ETFs filed") == ["DOGE/USD", "LTC/USD", "SOL/USD"]
+    assert m("Musk's DOGE cuts federal jobs") is None  # DOGE = co quan chinh phu My
+    assert m("Ethernet chipmaker beats estimates") is None and m("Sol Gel Technologies rises") is None
