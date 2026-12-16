@@ -94,3 +94,9 @@ def test_keywords_detect_coins_in_untagged_news():
     assert m("Solana, Litecoin and Dogecoin ETFs filed") == ["DOGE/USD", "LTC/USD", "SOL/USD"]
     assert m("Musk's DOGE cuts federal jobs") is None  # DOGE = co quan chinh phu My
     assert m("Ethernet chipmaker beats estimates") is None and m("Sol Gel Technologies rises") is None
+
+
+def test_read_labels_accepts_excel_semicolon(tmp_path):
+    f = tmp_path / "l.csv"
+    f.write_text('news_id;symbols;title;label\n1;BTC/USD;"Bitcoin; up";Positive \n', encoding="utf-8-sig")
+    assert cmp.read_labels(f)[0]["label"] == "positive"

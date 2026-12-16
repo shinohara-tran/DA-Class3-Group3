@@ -45,7 +45,10 @@ def sample(raw_path: Path, out: Path, per_coin: int = 20, seed: int = 42) -> lis
 
 
 def read_labels(path: Path) -> list[dict]:
-    rows = list(csv.DictReader(path.open(encoding="utf-8-sig")))
+    text = path.read_text(encoding="utf-8-sig")
+    # Excel cai dat tieng Viet luu CSV bang dau ";" thay vi ","
+    delim = ";" if text.split("\n", 1)[0].count(";") > text.split("\n", 1)[0].count(",") else ","
+    rows = list(csv.DictReader(text.splitlines(), delimiter=delim))
     bad = [r["news_id"] for r in rows if r["label"].strip().lower() not in CLASSES]
     if bad:
         raise SystemExit(f"{len(bad)} dong chua gan nhan hop le (positive/neutral/negative), vi du: {bad[:5]}")
