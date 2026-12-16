@@ -1,0 +1,5 @@
+﻿Thành viên,Tên gần nhất (trong 6 người),Nhóm của tên gần nhất,Cosine Similarity,Gần nhất (trong 3 tên ngẫu nhiên),Cosine (ngẫu nhiên)
+Trần Minh Hoàng,Nguyễn Đức Huy Hoàng,Thành viên nhóm,0.7215,Đặng Quốc Khánh,0.5598
+Nguyễn Tiến Bình,Nguyễn Đức Huy Hoàng,Thành viên nhóm,0.6374,Đặng Quốc Khánh,0.5058
+Nguyễn Đức Huy Hoàng,Trần Minh Hoàng,Thành viên nhóm,0.7215,Đặng Quốc Khánh,0.5832
+Đinh Thanh Tùng,Đặng Quốc Khánh,Tên ngẫu nhiên (seed=42),0.6246,Đặng Quốc Khánh,0.6246
