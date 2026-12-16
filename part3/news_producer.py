@@ -15,6 +15,7 @@ import argparse
 import json
 import logging
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -23,6 +24,15 @@ from dotenv import load_dotenv
 COINS = ["BTC/USD", "ETH/USD", "SOL/USD", "LTC/USD", "DOGE/USD"]
 # Alpaca News ghi ma crypto khong co dau "/": BTCUSD
 NEWS_SYMBOLS = {c.replace("/", ""): c for c in COINS}
+# Alpaca/Benzinga hau nhu khong gan ma crypto cho tin, nen nhan dien coin qua tu khoa trong tieu de.
+# Ma viet hoa (BTC, ETH...) so khop phan biet hoa thuong; "DOGE" bi bo vi trung ten co quan DOGE cua My.
+KEYWORDS = {
+    "BTC/USD": re.compile(r"\bbitcoins?\b|\b(?-i:BTC)\b", re.I),
+    "ETH/USD": re.compile(r"\bethereum\b|\bether\b|\b(?-i:ETH)\b", re.I),
+    "SOL/USD": re.compile(r"\bsolana\b|\b(?-i:SOL)\b", re.I),
+    "LTC/USD": re.compile(r"\blitecoin\b|\b(?-i:LTC)\b", re.I),
+    "DOGE/USD": re.compile(r"\bdogecoin\b", re.I),
+}
 TOPIC = "news.raw"
 DEFAULT_OUT = Path("data/raw/news_raw.jsonl")
 
@@ -48,11 +58,13 @@ def now_utc_str() -> str:
 def to_news_raw(item) -> dict | None:
     """Doi 1 tin Alpaca (object hoac dict) sang message news.raw.
 
+    Coin lay tu ma Alpaca gan cho tin hoac tu khoa trong tieu de.
     Tra None khi tin khong nhac toi coin nao trong 5 coin cua nhom hoac thieu tieu de.
     """
     get = item.get if isinstance(item, dict) else lambda k, d=None: getattr(item, k, d)
-    symbols = [NEWS_SYMBOLS[s] for s in (get("symbols") or []) if s in NEWS_SYMBOLS]
     title = (get("headline") or "").strip()
+    symbols = [NEWS_SYMBOLS[s] for s in (get("symbols") or []) if s in NEWS_SYMBOLS]
+    symbols += [c for c, kw in KEYWORDS.items() if kw.search(title)]
     if not symbols or not title:
         return None
     return {
@@ -113,11 +125,11 @@ def backfill(sink: Sink, api_key: str, secret: str, start: datetime, end: dateti
     cur = start
     while cur < end:
         nxt = min(datetime(cur.year + cur.month // 12, cur.month % 12 + 1, 1, tzinfo=timezone.utc), end)
-        req = NewsRequest(symbols=",".join(NEWS_SYMBOLS), start=cur, end=nxt, sort="asc",
-                          exclude_contentless=False)
+        # Khong loc theo ma: lay het tin roi loc bang tu khoa (Alpaca it khi gan ma crypto)
+        req = NewsRequest(start=cur, end=nxt, sort="asc")
         news = client.get_news(req).data.get("news", [])
         kept = sum(sink.put(m) for m in map(to_news_raw, news) if m)
-        log.info("%s: %d tin tu Alpaca, %d tin moi", cur.strftime("%Y-%m"), len(news), kept)
+        log.info("%s: %d tin tu Alpaca, %d tin crypto moi", cur.strftime("%Y-%m"), len(news), kept)
         cur = nxt
 
 
@@ -130,7 +142,7 @@ def live(sink: Sink, api_key: str, secret: str) -> None:
             log.info("[news] %s | %s", ",".join(msg["symbols"]), msg["title"][:90])
 
     stream = NewsDataStream(api_key, secret)
-    stream.subscribe_news(on_news, *NEWS_SYMBOLS)
+    stream.subscribe_news(on_news, "*")  # nghe moi tin, to_news_raw loc tin crypto
     log.info("Dang nghe tin real-time cho %s (Ctrl+C de dung)", ", ".join(COINS))
     stream.run()
 
