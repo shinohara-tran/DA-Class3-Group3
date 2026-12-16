@@ -1,0 +1,7 @@
+﻿Mô hình,Nhãn tay \ Dự đoán,negative,neutral,positive
+FinBERT,negative,3,5,0
+FinBERT,neutral,1,43,7
+FinBERT,positive,0,19,9
+CryptoBERT,negative,0,4,4
+CryptoBERT,neutral,0,37,14
+CryptoBERT,positive,0,16,12
