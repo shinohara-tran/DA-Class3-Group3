@@ -65,21 +65,26 @@ def leadlag(sent: pd.DataFrame, ret: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def plot(table: pd.DataFrame, out: Path) -> None:
+def plot(table: pd.DataFrame, out: Path, min_hours: int = 200) -> None:
+    """Spearman theo do tre, kem khoang tin cay 95% (bien doi Fisher). Chi ve coin du nhieu gio co tin."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(figsize=(8, 4), dpi=150)
-    coins = [c for c in table["coin"].unique() if c != "Tất cả"] + ["Tất cả"]
-    w = 0.8 / len(coins)
+    big = table.groupby("coin")["n_gio"].max()
+    coins = ["Tất cả"] + [c for c in big.index if c != "Tất cả" and big[c] >= min_hours]
+    fig, ax = plt.subplots(figsize=(8, 3.8), dpi=150)
     for i, c in enumerate(coins):
         t = table[table["coin"] == c]
-        ax.bar(t["lag_gio"] + (i - len(coins) / 2 + 0.5) * w, t["spearman"], w, label=c,
-               color="black" if c == "Tất cả" else None)
+        z, se = np.arctanh(t["spearman"]), 1 / np.sqrt(t["n_gio"] - 3)
+        lo, hi = np.tanh(z - 1.96 * se), np.tanh(z + 1.96 * se)
+        x = t["lag_gio"] + (i - (len(coins) - 1) / 2) * 0.18
+        ax.errorbar(x, t["spearman"], yerr=[t["spearman"] - lo, hi - t["spearman"]], fmt="o", capsize=3,
+                    color="black" if c == "Tất cả" else f"C{i}", label=f"{c} ({int(big[c])} giờ có tin)")
     ax.axhline(0, color="grey", lw=0.8)
+    ax.set_xticks(list(LAGS))
     ax.set_xlabel("Độ trễ k (giờ): tương quan giữa sentiment giờ h và lợi suất giờ h + k")
-    ax.set_ylabel("Hệ số Spearman")
-    ax.legend(fontsize=8, ncol=3)
+    ax.set_ylabel("Hệ số Spearman (KTC 95%)")
+    ax.legend(fontsize=8)
     fig.tight_layout()
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
