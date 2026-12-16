@@ -1,0 +1,12 @@
+Provenance: excerpt copied from the actual PowerShell output supplied by Tung in the conversation.
+This is not a fresh assistant-side execution. The PowerShell transcript did not capture all Docker stdout.
+
+Container: topic3-team13-final-volume-db; storage: named volume topic3-team13-final-vol
+team_docs_final: 14022 points
+Qdrant compatibility warning: client 1.20.0 / server 1.14.0.
+team_docs_final: 14022 points, 0 with an all-zero dense vector
+cosine(stored, re-embedded) on a sample: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+OK
+II03 PASS: 14022 points; named volume; check_dense.py OK.
+
+The first readiness attempt returned connection refused; a subsequent attempt succeeded.

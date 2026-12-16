@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-12-15T20:41:43.896347+00:00",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.9",
+  "model": "qwen2.5:3b",
+  "endpoint": "http://127.0.0.1:11434",
+  "options": {
+    "temperature": 0,
+    "num_predict": 160,
+    "num_ctx": 2048
+  },
+  "prompt": "Answer only from the following context. Cite [S1]. If information is missing, say so.\nContext [S1]: Example Company reported total revenue of USD 120 million for FY2024.\nQuestion: What was Example Company total revenue in FY2024?",
+  "answer": "Example Company's total revenue in FY2024 was USD 120 million.",
+  "elapsed_seconds": 7.961,
+  "eval_count": 20,
+  "checks": {
+    "nonempty_completed_generation": true,
+    "contains_expected_value": true,
+    "contains_source_marker": false
+  },
+  "note": "Synthetic context for setup verification only; manually review answer correctness."
+}
