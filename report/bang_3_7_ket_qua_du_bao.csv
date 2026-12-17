@@ -1,0 +1,10 @@
+tap,mo_hinh,n,accuracy,auc,log_loss,chenh_auc,ci95_thap,ci95_cao
+"Test, tất cả giờ",Đoán lớp đa số,9195,0.4843,0.5,0.6935,,,
+"Test, tất cả giờ",Chỉ giá,9195,0.5102,0.5151,0.6964,,,
+"Test, tất cả giờ",Giá + sentiment,9195,0.5105,0.5151,0.6963,-0.0,-0.0018,0.0016
+"Test, chỉ giờ có tin",Đoán lớp đa số,200,0.445,0.5,0.6942,,,
+"Test, chỉ giờ có tin",Chỉ giá,200,0.48,0.5104,0.6995,,,
+"Test, chỉ giờ có tin",Giá + sentiment,200,0.515,0.5175,0.6926,0.0071,-0.025,0.0437
+"Test, BTC/USD",Đoán lớp đa số,1839,0.4742,0.5,0.6937,,,
+"Test, BTC/USD",Chỉ giá,1839,0.5052,0.5203,0.6946,,,
+"Test, BTC/USD",Giá + sentiment,1839,0.5068,0.5174,0.6946,,,
