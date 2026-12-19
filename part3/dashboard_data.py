@@ -1,0 +1,109 @@
+"""Bounded OHLCV storage; reject invalid bars, keep event-time ordering."""
+from datetime import datetime
+import math
+import threading
+
+SYMBOLS = ('BTC/USD','ETH/USD','SOL/USD','LTC/USD','DOGE/USD')
+WINDOWS = {'1s':1,'5s':5,'1m':60}
+
+def timestamp(value):
+    date = datetime.fromisoformat(value.replace('Z','+00:00'))
+    if date.tzinfo is None:
+        raise ValueError('Timestamp must contain timezone')
+    return date
+
+def validate_bar(data):
+    bar = dict(data)
+    if bar.get('symbol') not in SYMBOLS or bar.get('window') not in WINDOWS:
+        raise ValueError('Unknown symbol or window')
+    start,end = timestamp(bar['window_start']), timestamp(bar['window_end'])
+    if (end-start).total_seconds() != WINDOWS[bar['window']]:
+        raise ValueError('Window duration mismatch')
+    timestamp(bar['processed_at'])
+    for key in ('open','high','low','close','volume','vwap'):
+        value = bar[key]
+        if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value):
+            raise ValueError('Nonfinite/nonnumeric OHLCV')
+    if min(bar[k] for k in ('open','high','low','close','vwap')) <= 0 or bar['volume'] < 0:
+        raise ValueError('Invalid price/volume')
+    if not bar['low'] <= min(bar['open'],bar['close']) <= max(bar['open'],bar['close']) <= bar['high']:
+        raise ValueError('Inconsistent OHLC')
+    # SUM(price * size) / SUM(size) may differ from an endpoint by a few ulps.
+    below = bar['vwap'] < bar['low'] and not math.isclose(bar['vwap'],bar['low'],rel_tol=1e-12,abs_tol=1e-12)
+    above = bar['vwap'] > bar['high'] and not math.isclose(bar['vwap'],bar['high'],rel_tol=1e-12,abs_tol=1e-12)
+    if below or above:
+        raise ValueError('VWAP outside bar')
+    if type(bar['trade_count']) is not int or bar['trade_count'] < 0:
+        raise ValueError('Invalid trade count')
+    return bar
+
+class BarStore:
+    def __init__(self,limit=300):
+        self.limit=limit
+        self.bars={}
+        self.lock=threading.Lock()
+        self.rejected=0
+        self.received=0
+
+    def add(self,data):
+        try:
+            bar=validate_bar(data)
+        except (KeyError,TypeError,ValueError,AttributeError):
+            with self.lock: self.rejected+=1
+            return False
+        key=(bar['symbol'],bar['window'])
+        # Canonical instant makes timezone-equivalent timestamps deduplicate.
+        instant=timestamp(bar['window_start']).timestamp()
+        with self.lock:
+            bucket=self.bars.setdefault(key,{})
+            bucket[instant]=bar
+            for old in sorted(bucket)[:-self.limit]: del bucket[old]
+            self.received+=1
+        return True
+
+    def snapshot(self,symbol,window):
+        with self.lock:
+            bucket=self.bars.get((symbol,window),{})
+            return [dict(bucket[t]) for t in sorted(bucket)], self.received,self.rejected
+
+class LiveBars:
+    def __init__(self,brokers):
+        self.store=BarStore()
+        self.error=''
+        self.stop=threading.Event()
+        self.thread=threading.Thread(target=self._run,args=(brokers,),daemon=True)
+        self.thread.start()
+
+    def _run(self,brokers):
+        import json
+        try:
+            from kafka import KafkaConsumer
+        except Exception as exc:
+            self.error=f'{type(exc).__name__}: {exc}'
+            return
+        while not self.stop.is_set():
+            consumer=None
+            try:
+                # A read-only independent consumer: no shared group or committed offsets.
+                consumer=KafkaConsumer('crypto.ohlcv',bootstrap_servers=brokers.split(','),
+                    group_id=None,enable_auto_commit=False,auto_offset_reset='earliest',
+                    api_version_auto_timeout_ms=5000,request_timeout_ms=30000)
+                self.error=''
+                while not self.stop.is_set():
+                    for messages in consumer.poll(timeout_ms=500,max_records=500).values():
+                        for message in messages:
+                            try:
+                                value=json.loads(message.value)
+                                if not isinstance(value,dict): raise ValueError('Not an object')
+                                if self.store.add(value): self.error=''
+                            except (ValueError,TypeError,UnicodeDecodeError):
+                                with self.store.lock: self.store.rejected+=1
+            except Exception as exc:
+                self.error=f'{type(exc).__name__}: {exc}'
+            finally:
+                if consumer is not None: consumer.close()
+            self.stop.wait(5)
+
+    def close(self):
+        self.stop.set()
+        self.thread.join(timeout=3)
