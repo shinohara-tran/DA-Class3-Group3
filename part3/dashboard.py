@@ -1,4 +1,4 @@
-"""III19: Streamlit OHLCV viewer. Live data only; no synthetic fallback."""
+"""III19 + III20: Streamlit OHLCV viewer. Live data only; no synthetic fallback."""
 import atexit
 from datetime import datetime,timezone
 import os
@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
-from dashboard_data import LiveBars,SYMBOLS,WINDOWS
+from dashboard_data import LiveBars,SYMBOLS,WINDOWS,SignalStore,sentiment_points
 
 st.set_page_config(page_title='Crypto OHLCV',page_icon='📈',layout='wide')
 st.subheader('Thị trường crypto')
@@ -19,6 +19,7 @@ volume=vol.toggle('Khối lượng',True)
 if reset.button('Nến mới nhất',width='stretch'):
     st.session_state.view=st.session_state.get('view',0)+1
 with st.sidebar:
+    show_sentiment=st.toggle('Sentiment trên biểu đồ',True,help='Điểm FinBERT từ −1 đến +1, theo thời điểm đăng tin.')
     refresh=st.slider('Làm mới mỗi (giây)',1,5,2)
     st.caption('Giữ tối đa 300 nến cho mỗi coin và khung. Không tạo nến giả khi mất kết nối.')
 
@@ -26,23 +27,56 @@ with st.sidebar:
 def connection(brokers):
     live=LiveBars(brokers)
     atexit.register(live.close)
-    return live
+    signals=LiveBars(brokers,SignalStore(),('news.sentiment','crypto.alerts'))
+    atexit.register(signals.close)
+    return live,signals
 
-live=connection(os.getenv('REDPANDA_BOOTSTRAP_SERVERS','localhost:19092'))
+live,signals=connection(os.getenv('REDPANDA_BOOTSTRAP_SERVERS','localhost:19092'))
 with st.sidebar:
     if st.button('Kết nối lại'):
         live.close()
+        signals.close()
         connection.clear()
         st.rerun()
+
+VN=ZoneInfo('Asia/Ho_Chi_Minh')
+
+def panels(news, alerts):
+    left,right=st.columns(2)
+    with left.container(border=True,height=350):
+        st.markdown(f"#### Tin tức · {symbol}")
+        st.caption("FinBERT  /  Điểm = xác suất tích cực − xác suất tiêu cực")
+        if not news:
+            st.info("Chưa có tin đã chấm điểm cho cặp này.")
+        for item in news[:15]:
+            label={'positive':'🟢 Tích cực','neutral':'⚪ Trung tính','negative':'🔴 Tiêu cực'}[item['label']]
+            st.caption(f"{label}  {item['number']:+.2f}  ·  {item['at'].astimezone(VN):%d/%m/%Y %H:%M} GMT+7")
+            st.text(item['title'])
+            st.link_button('Đọc tin gốc ↗',item['url'])
+            st.divider()
+    with right.container(border=True,height=350):
+        st.markdown(f"#### Cảnh báo · {symbol}")
+        st.caption("Biến động vượt ngưỡng Flink  /  Tất cả khung nến")
+        if not alerts:
+            st.info("Chưa nhận cảnh báo cho cặp này.")
+        for item in alerts[:15]:
+            direction='🟢 Tăng mạnh' if item['number']>0 else '🔴 Giảm mạnh'
+            st.markdown(f"**{direction}**  ·  {item['number']:+.2f}σ  ·  {float(item['price']):,} USD")
+            st.caption(f"{item['at'].astimezone(VN):%d/%m/%Y %H:%M:%S} GMT+7  ·  {item['window']}  ·  Ngưỡng {float(item['threshold']):g}σ")
+            st.divider()
 
 @st.fragment(run_every=refresh)
 def render():
     rows,received,rejected=live.store.snapshot(symbol,window)
+    news,alerts=signals.store.snapshot(symbol)
+    if signals.error: st.warning('Kết nối tin tức và cảnh báo: '+signals.error)
+    if signals.store.rejected: st.caption(f'Đã bỏ {signals.store.rejected} bản tin hoặc cảnh báo không hợp lệ.')
     if live.error: st.warning('Kết nối dữ liệu: '+live.error)
     if not live.thread.is_alive(): st.error('Bộ đọc dữ liệu đã dừng. Kiểm tra kết nối và khởi động lại app.')
     if not rows:
         st.info('Chưa nhận được nến cho lựa chọn này. Mở Redpanda, producer và job Flink; app không hiển thị giá giả.')
         st.caption(f'Đã nhận {received} bản tin hợp lệ · Bỏ {rejected} bản tin không hợp lệ')
+        panels(news,alerts)
         return
     frame=pd.DataFrame(rows)
     frame['time']=pd.to_datetime(frame['window_start'],utc=True).dt.tz_convert('Asia/Ho_Chi_Minh')
@@ -87,10 +121,24 @@ def render():
         spikemode='across',spikesnap='cursor',spikethickness=1,spikecolor='#94a3b8')
     fig.update_yaxes(side='right',gridcolor='#202a39',zeroline=False,showspikes=True,
         spikesnap='cursor',spikemode='across',spikethickness=1,spikecolor='#94a3b8')
+    points=list(sentiment_points(news,rows)) if show_sentiment else []
+    if points:
+        axis='y3' if volume else 'y2'
+        fig.add_trace(go.Scatter(x=[x for x,_ in points],y=[v['number'] for _,v in points],
+            text=[v['at'].astimezone(VN).strftime('%d/%m %H:%M:%S') for _,v in points],
+            hovertemplate='%{text} GMT+7<br>FinBERT %{y:+.2f}<extra></extra>',
+            name='FinBERT',mode='lines+markers',line=dict(color='#bc92ff',width=2),
+            marker_size=8,yaxis=axis))
+        fig.update_layout(**{'yaxis'+axis[1:]:dict(overlaying='y',side='left',
+            range=[-1.05,1.05],fixedrange=True,showgrid=False,zeroline=False,
+            tickvals=[-1,-.5,0,.5,1],color='#bc92ff')})
     with st.container(border=True):
+        if show_sentiment:
+            st.caption('🟣 FinBERT · Trục trái từ −1 đến +1 · Mỗi điểm là một tin, nối theo giờ đăng' if points else 'Chưa có tin trùng thời gian với các nến đang lưu.')
         st.plotly_chart(fig,width='stretch',key='ohlcv_chart',theme=None,
                     config=dict(scrollZoom=True,displaylogo=False))
         st.caption(f'{len(rows)} nến · {received} bản tin hợp lệ · {rejected} bản tin bị loại · Giờ cuối: {end.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).isoformat()}')
+    panels(news,alerts)
     with st.expander('Dữ liệu nến'):
         st.dataframe(frame.drop(columns=['window_start']).rename(columns={'time':'Giờ Việt Nam'}),width='stretch')
 

@@ -67,8 +67,9 @@ class BarStore:
             return [dict(bucket[t]) for t in sorted(bucket)], self.received,self.rejected
 
 class LiveBars:
-    def __init__(self,brokers):
-        self.store=BarStore()
+    def __init__(self,brokers,store=None,topics=("crypto.ohlcv",)):
+        self.topics=topics
+        self.store=BarStore() if store is None else store
         self.error=''
         self.stop=threading.Event()
         self.thread=threading.Thread(target=self._run,args=(brokers,),daemon=True)
@@ -85,7 +86,7 @@ class LiveBars:
             consumer=None
             try:
                 # A read-only independent consumer: no shared group or committed offsets.
-                consumer=KafkaConsumer('crypto.ohlcv',bootstrap_servers=brokers.split(','),
+                consumer=KafkaConsumer(*self.topics,bootstrap_servers=brokers.split(','),
                     group_id=None,enable_auto_commit=False,auto_offset_reset='earliest',
                     api_version_auto_timeout_ms=5000,request_timeout_ms=30000)
                 self.error=''
@@ -95,6 +96,8 @@ class LiveBars:
                             try:
                                 value=json.loads(message.value)
                                 if not isinstance(value,dict): raise ValueError('Not an object')
+                                if message.topic != 'crypto.ohlcv':
+                                    value['_topic']=message.topic
                                 if self.store.add(value): self.error=''
                             except (ValueError,TypeError,UnicodeDecodeError):
                                 with self.store.lock: self.store.rejected+=1
@@ -107,3 +110,64 @@ class LiveBars:
     def close(self):
         self.stop.set()
         self.thread.join(timeout=3)
+
+
+class SignalStore:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.rejected = 0
+        self.items = {}
+
+    def add(self, value):
+        from urllib.parse import urlsplit
+        try:
+            news = value['_topic'] == 'news.sentiment'
+            at = timestamp(value['published_at' if news else 'timestamp'])
+            score = float(value['score' if news else 'z_score'])
+            if not math.isfinite(score):
+                raise ValueError
+            if news:
+                symbols = set(value['symbols']).intersection(SYMBOLS)
+                key = str(value['news_id'])
+                link = urlsplit(value['url'])
+                if (abs(score)>1 or not symbols or not value['title'].strip()
+                        or link.scheme not in ('http','https') or not link.hostname
+                        or value['label'] not in ('positive','negative','neutral')):
+                    raise ValueError
+            else:
+                symbols = {value['symbol']}
+                key = (at,value['window'])
+                if (value['_topic']!='crypto.alerts' or value['symbol'] not in SYMBOLS
+                        or value['window'] not in WINDOWS or not math.isfinite(float(value['price']))
+                        or not 0 < float(value['threshold']) < abs(score)):
+                    raise ValueError
+        except (TypeError, KeyError, ValueError, AttributeError, OverflowError):
+            with self.lock:
+                self.rejected += 1
+            return False
+        with self.lock:
+            for coin in symbols:
+                bucket = self.items.setdefault((coin,news),{})
+                bucket[key] = dict(value, at=at, number=score)
+                if len(bucket)>1000:
+                    del bucket[min(bucket,key=lambda k:bucket[k]['at'])]
+        return True
+
+    def snapshot(self, coin):
+        with self.lock:
+            return tuple(sorted(self.items.get((coin,kind),{}).values(),
+                                key=lambda item:item['at'], reverse=True)
+                         for kind in (True,False))
+
+
+def sentiment_points(news, rows):
+    # Map publication time onto the chart's equally spaced, sparse candles.
+    from bisect import bisect_right
+    starts = [timestamp(row['window_start']) for row in rows]
+    end = timestamp(rows[-1]['window_end'])
+    for item in reversed(news):
+        at = item['at']
+        if starts[0] <= at < end:
+            i = bisect_right(starts,at)-1
+            right = starts[i+1] if i+1<len(starts) else end
+            yield i+(at-starts[i])/(right-starts[i]), item
