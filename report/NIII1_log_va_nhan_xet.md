@@ -18,7 +18,7 @@
 
 ## 2. Nhận xét (đưa vào mục 3.2 báo cáo & slide)
 
-1. **Đối chiếu trực tiếp từ nến Flink thật (`crypto.ohlcv`):** Toàn bộ **647 nến `1m`** do job PyFlink `flink_ohlcv.py` đóng cửa sổ và ghi vào Redpanda đều được đọc trực tiếp bằng `--source redpanda` (khác với 672 nến ở file ghi thô do cơ chế *watermark* 2 giây của Flink bỏ qua một số bản tin đến trễ/cửa sổ cuối chưa đóng).
+1. **Đối chiếu trực tiếp từ nến Flink thật (`crypto.ohlcv`) và kiểm chứng với `check_ohlcv.py`:** Toàn bộ **647 nến `1m`** do job PyFlink `flink_ohlcv.py` đóng cửa sổ và ghi vào Redpanda đều được đọc trực tiếp bằng `--source redpanda`. Kết quả kiểm chứng bằng `python part3/flink/check_ohlcv.py --trades data/recordings/trades_24h.jsonl` cho thấy **`Nen lech: 0`** — tất cả 647 nến `1m` (và toàn bộ 2.159 nến `1s/5s/1m`) khớp hoàn toàn cả giá OHLC, khối lượng và VWAP với bản tính độc lập Python (`rel_tol = 1e-9`). Trong 25 nến `1m` chưa có so với 672 nến của file ghi: **1 nến cuối** (`BTC/USD 2026-12-12T16:49:00Z`) chưa đóng cửa sổ theo watermark, còn **24 nến** (`ETH/USD`, `LTC/USD`, `SOL/USD` trong khoảng `16:53Z–17:47Z` ngày `11/12`) bị Flink bỏ do khi replay ở tốc độ cực đại (`--speed 100000 --max-sleep 0`, đẩy cả 24 giờ trong 1 giây), partition `BTC/USD` chạy vượt trước làm watermark chung nhảy sớm lên `~17:50Z`.
 2. **Giá Flink khớp sát sàn độc lập Coinbase (`USD`):** Trên **646/646 nến** trùng mốc thời gian với Coinbase Exchange (`USD`), nến `1m` của Flink nằm gọn trong ngưỡng `0,5%` (**100,00%**), với độ lệch trung vị chỉ **`0,0292%`** (`BTC/USD` chỉ lệch **`0,0232%`**).
 3. **Nguồn giá Alpaca đồng bộ với thị trường ngoài:** Trên toàn bộ **6.981 nến `1m`** trong khung 24 giờ, `bar_1m` của Alpaca khớp **100,00%** với Coinbase (`≤ 0,5%`), khẳng định giá lấy về từ Alpaca đúng đơn vị `USD` và phản ánh sát giá thị trường thực.
 4. **Lý giải chênh lệch nhỏ ở coin thanh khoản thấp (`LTC/USD`, `DOGE/USD`):** Ở ngưỡng chặt `0,1%` giữa Flink `1m` và Alpaca `bar_1m`, `BTC/USD` (`95,26%`) và `ETH/USD` (`96,70%`) khớp rất cao, nhưng `LTC/USD` (lệch trung vị `0,2944%`) và `DOGE/USD` (`0,1706%`) vượt ngưỡng `0,1%`. Nguyên nhân là luồng `trade` chỉ gồm các lệnh khớp lẻ theo giá mua/bán (chịu *bid–ask spread* `0,15%–0,30%` trên altcoin ít giao dịch), trong khi `bar_1m` phản ánh giá tham chiếu hợp nhất theo phút.
@@ -50,4 +50,16 @@ TONG_CONG      647 |           647  87.48% 0.0297% |             646 100.00% 0.0
 
 Da luu CSV : report\bang_3_2_niii1_doi_chieu_gia.csv
 Da luu JSON: report\niii1_price_verify.json
+```
+
+## 4. Log kiểm chứng đối chiếu Flink với oracle (`python part3/flink/check_ohlcv.py --trades data/recordings/trades_24h.jsonl`)
+
+```text
+Trade trong file: 1055 | nen oracle: 2236 | nen Flink: 2159 (trung: 0)
+  1s: Flink 761 / oracle 787
+  5s: Flink 751 / oracle 777
+  1m: Flink 647 / oracle 672
+Nen lech: 0 | nen oracle chua co tu Flink: 77 (trong do 1 nen cuoi chua dong cua so)
+So voi bar_1m Alpaca (647 nen 1m): close trung 0, volume trung 647
+KET QUA: LECH
 ```
