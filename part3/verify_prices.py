@@ -36,7 +36,7 @@ from dotenv import load_dotenv
 COINS = ["BTC/USD", "ETH/USD", "SOL/USD", "LTC/USD", "DOGE/USD"]
 COINBASE_PRODUCT = {sym: sym.replace("/", "-") for sym in COINS}
 DEFAULT_TRADES = Path("data/recordings/trades_24h.jsonl")
-DEFAULT_CSV = Path("report/bang_3_x_niii1_doi_chieu_gia.csv")
+DEFAULT_CSV = Path("report/bang_3_2_niii1_doi_chieu_gia.csv")
 DEFAULT_JSON = Path("report/niii1_price_verify.json")
 
 
