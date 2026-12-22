@@ -140,7 +140,11 @@ def load_embedder(repo: str = MODEL_REPO):
     tok = Tokenizer.from_file(tok_path)
     tok.no_padding()
     tok.enable_truncation(MAX_TOKENS)
-    sess = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
+    options = ort.SessionOptions()
+    if repo == MODEL_REPO:
+        # C02: mức tối ưu mặc định làm vector "Nguyễn Đức Huy Hoàng" lệch taubyte (cosine 0,9962); mức BASIC khớp cả 7 tên.
+        options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+    sess = ort.InferenceSession(model_path, options, providers=["CPUExecutionProvider"])
     return tok, sess
 
 
