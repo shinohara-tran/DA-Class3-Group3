@@ -111,3 +111,11 @@ def test_baseline_unchanged(monkeypatch):
     fake_llm(monkeypatch, chats)
     r = rag.ask(Q09, k=3, smart=False)
     assert len(chats) == 1 and Q09 in chats[0]['messages'][1]['content'] and r.answer_en == ''
+
+
+def test_guard_blocks_before_any_call(monkeypatch):
+    def no_call(*args, **kwargs):
+        raise AssertionError('không được gọi dịch vụ')
+    monkeypatch.setattr(rag, 'request_json', no_call)
+    r = rag.ask('Giá cổ phiếu NVIDIA hôm nay là bao nhiêu?', k=3)
+    assert r.status == 'out_of_scope_realtime' and r.refusal_reason and r.mode == 'baseline' and r.sources == []
