@@ -49,6 +49,43 @@ NI1_CASES = [
 ]
 
 
+# NI-4: tên dài nhất của nhóm 20 ký tự; > 60 gần như chắc là dán nhầm đoạn văn.
+MAX_NAME_CHARS = 60
+MAX_TOKENS = 256  # max_seq_length của all-MiniLM-L6-v2 trong sentence-transformers
+
+NI4_JUNK_CASES = ["", "   ", "123456", "😀😀😀", "!!! ???", "Trần Minh Hoàng 😀", "Hoàng123", "Trần " * 40]
+
+NI4_TYPO_CASES = [
+    ("Sai thứ tự chữ", "Trần Mihn Hoàng", "Trần Minh Hoàng"),
+    ("Thiếu 1 chữ", "Trần Minh Hoàg", "Trần Minh Hoàng"),
+    ("Sai 1 chữ", "Trầm Minh Hoàng", "Trần Minh Hoàng"),
+    ("Sai dấu thanh", "Tràn Minh Hoàng", "Trần Minh Hoàng"),
+    ("Lặp từ", "Trần Minh Hoàng Hoàng", "Trần Minh Hoàng"),
+    ("Thiếu 1 chữ", "Nguyễn Tiến Bìh", "Nguyễn Tiến Bình"),
+    ("Thiếu 1 chữ", "Đinh Thanh Tùg", "Đinh Thanh Tùng"),
+    ("Sai vị trí dấu", "Nguyễn Đức Huy Hòang", "Nguyễn Đức Huy Hoàng"),
+]
+
+
+def validate_name(text: str) -> tuple[str, list[str]]:
+    """NI-4: kiểm tra tên trước khi embed. Trả (tên đã làm sạch, cảnh báo); lỗi chặn thì raise ValueError."""
+    s = " ".join(text.split())
+    if not s:
+        raise ValueError("Chưa nhập tên.")
+    if not any(ch.isalpha() for ch in s):
+        raise ValueError("Tên phải có chữ cái: đầu vào chỉ có số, ký hiệu hoặc emoji.")
+    if len(s) > MAX_NAME_CHARS:
+        raise ValueError(f"Tên dài {len(s)} ký tự, vượt {MAX_NAME_CHARS}: có thể đã dán nhầm một đoạn văn.")
+    notes = []
+    if any(ch.isdigit() for ch in s):
+        notes.append("Tên có chữ số: đã bỏ các chữ số trước khi embed.")
+    # Giữ chữ cái, khoảng trắng và . - ' (viết tắt, tên ghép); bỏ emoji và ký hiệu khác.
+    if any(not (ch.isalnum() or ch in " .-'") for ch in s):
+        notes.append("Đã bỏ emoji/ký hiệu không thuộc họ tên trước khi embed.")
+    cleaned = " ".join("".join(ch for ch in s if ch.isalpha() or ch in " .-'").split())
+    return cleaned, notes
+
+
 def normalize_name(
     text: str,
     strip_accents: bool = True,
@@ -74,6 +111,7 @@ def load_embedder():
     model_path = hf_hub_download(MODEL_REPO, ONNX_FILE)
     tok = Tokenizer.from_file(tok_path)
     tok.no_padding()
+    tok.enable_truncation(MAX_TOKENS)
     sess = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
     return tok, sess
 
@@ -270,6 +308,37 @@ def build_ni1_benchmark_df() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def build_ni4_junk_df() -> pd.DataFrame:
+    rows = []
+    for raw in NI4_JUNK_CASES:
+        shown = raw if len(raw) <= 40 else raw[:37] + "..."
+        try:
+            cleaned, notes = validate_name(raw)
+            rows.append({"Đầu vào": repr(shown), "Kết quả": "Cho embed", "Tên đưa vào mô hình": cleaned,
+                         "Thông báo": " ".join(notes) or "—"})
+        except ValueError as exc:
+            rows.append({"Đầu vào": repr(shown), "Kết quả": "Chặn", "Tên đưa vào mô hình": "—",
+                         "Thông báo": str(exc)})
+    return pd.DataFrame(rows)
+
+
+def build_ni4_typo_df(members: list[dict]) -> pd.DataFrame:
+    rows = []
+    for case_type, typo, correct in NI4_TYPO_CASES:
+        v, _ = embed_text(typo)
+        sims = sorted(((cosine_sim(v, m["embedding"]), m["name"]) for m in members), reverse=True)
+        rows.append({
+            "Loại lỗi": case_type,
+            "Tên gõ sai": typo,
+            "Tên đúng": correct,
+            "Cosine với tên đúng": round(cosine_sim(v, embed_text(correct)[0]), 4),
+            "Thành viên gần nhất": sims[0][1],
+            "Khớp đúng người": "Có" if sims[0][1] == correct else "Không",
+            "Cách biệt với người thứ 2": round(sims[0][0] - sims[1][0], 4),
+        })
+    return pd.DataFrame(rows)
+
+
 def main():
     st.set_page_config(
         page_title="Phần I — Vector Embedding Tên",
@@ -314,12 +383,20 @@ def main():
         "Nhập họ và tên cần kiểm tra:",
         value=default_text or "Tran Minh Hoang",
         placeholder="VD: Tran Minh Hoang, Hoàng Trần Minh, T. M. Hoàng...",
-    ).strip()
+    )
+    try:
+        user_name, ni4_notes = validate_name(user_name)
+    except ValueError as exc:
+        st.error(f"Không embed: {exc}")
+        user_name, ni4_notes = "", []
+    for note in ni4_notes:
+        st.warning(note)
 
-    tab_main, tab_ni1, tab_verify = st.tabs(
+    tab_main, tab_ni1, tab_ni4, tab_verify = st.tabs(
         [
             "🔍 Thử nghiệm tên mới & PCA 2D/3D",
             "🧪 NI-1: Bỏ dấu, đảo tên, viết tắt",
+            "🧪 NI-4: Nhập rác, gõ sai",
             "✅ Đối chiếu Local vs Taubyte (C02)",
         ]
     )
@@ -409,7 +486,7 @@ def main():
                 f"PC3 = {var_ratio[2]:.2f}% (3D = {var_ratio[:3].sum():.2f}%)."
             )
         else:
-            st.warning("Vui lòng nhập một tên để tạo vector embedding.")
+            st.info("Nhập một họ tên hợp lệ để tạo vector embedding.")
 
     with tab_ni1:
         st.subheader("Bảng so sánh Cosine trước và sau chuẩn hóa (Tình huống NI-1)")
@@ -425,6 +502,13 @@ def main():
             "3. Với tên **đảo thứ tự họ tên** (`Hoàng Trần Minh`, `Bình Nguyễn Tiến`), cosine gốc đạt `0,96–0,97`; khi bật thêm sắp xếp từ (`sort_tokens`), hai chuỗi trở nên đồng nhất và đạt **`1,0000`**.\n"
             "4. Với tên **viết tắt** (`T. M. Hoàng`, `N. T. Bình`), việc bỏ dấu chấm giúp tăng nhẹ cosine (`0,621 → 0,656` và `0,523 → 0,532`), nhưng điểm vẫn chỉ ở mức trung bình (`0,50–0,68`) do mất thông tin âm tiết họ/đệm — trong thực tế KYC cần kết hợp so khớp quy tắc chữ cái đầu thay vì chỉ dùng cosine embedding."
         )
+
+    with tab_ni4:
+        st.subheader("Đầu vào không hợp lệ: app chặn hay làm sạch")
+        st.dataframe(build_ni4_junk_df(), use_container_width=True, hide_index=True)
+        st.subheader("Gõ sai 1 chữ: mô hình còn nhận ra đúng người không")
+        st.caption("Cách biệt = cosine với người gần nhất trừ người thứ 2; càng nhỏ càng dễ nhận nhầm.")
+        st.dataframe(build_ni4_typo_df(members), use_container_width=True, hide_index=True)
 
     with tab_verify:
         st.subheader("Đối chiếu vector chạy local (ONNX) với vector lấy từ Taubyte")
