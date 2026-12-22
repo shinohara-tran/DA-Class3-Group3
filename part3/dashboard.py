@@ -1,6 +1,6 @@
 """III19 + III20: Streamlit OHLCV viewer. Live data only; no synthetic fallback."""
 import atexit
-from datetime import datetime,timezone
+from datetime import datetime,timezone,timedelta
 import json
 import os
 from pathlib import Path
@@ -127,7 +127,7 @@ def render():
     news,alerts=signals.store.snapshot(symbol)
     if signals.error: st.warning('Kết nối tin tức và cảnh báo: '+signals.error)
     if signals.store.rejected: st.caption(f'Đã bỏ {signals.store.rejected} bản tin hoặc cảnh báo không hợp lệ.')
-    if live.error: st.warning('Kết nối dữ liệu: '+live.error)
+    if live.error: st.warning('Mất kết nối Redpanda · Đang tự kết nối lại. '+live.error)
     if not live.thread.is_alive(): st.error('Bộ đọc dữ liệu đã dừng. Kiểm tra kết nối và khởi động lại app.')
     latency_panel()
     if not rows:
@@ -148,7 +148,18 @@ def render():
     cols[2].metric('Khối lượng nến cuối (coin)',f"{rows[-1]['volume']:,.6g}",border=True)
     cols[3].metric('Số lệnh nến cuối',rows[-1]['trade_count'],border=True)
     n=len(frame)
-    x=list(range(n))
+    step=timedelta(seconds=WINDOWS[window])
+    x=frame.time.dt.tz_localize(None).tolist()
+    if age >= 60:
+        st.warning(f"{int(age//60)} phút không có lệnh mới được ghi nhận kể từ cuối nến. Dữ liệu có thể là phát lại hoặc nguồn đã ngắt.")
+    # Break the VWAP line at missing windows; do not fabricate OHLC bars.
+    vx,vy=[],[]
+    for at,value in zip(x,frame.vwap):
+        if vx and at-vx[-1]>step:
+            vx.append(None)
+            vy.append(None)
+        vx.append(at)
+        vy.append(value)
     times=frame.time.dt.strftime('%d/%m %H:%M:%S').tolist()
     green,red='#14c6a0','#ff536b'
     colors=[green if c>=o else red for o,c in zip(frame.open,frame.close)]
@@ -159,11 +170,11 @@ def render():
         increasing_line_color=green,decreasing_line_color=red,increasing_fillcolor=green,decreasing_fillcolor=red,
         text=tips,hoverinfo='text',name=symbol),row=1,col=1)
     if vw:
-        fig.add_trace(go.Scatter(x=x,y=frame.vwap,line=dict(color='#f5b94c',width=1.4),
+        fig.add_trace(go.Scatter(x=vx,y=vy,connectgaps=False,line=dict(color='#f5b94c',width=1.4),
             name='VWAP',hoverinfo='skip'),row=1,col=1)
     if volume:
-        fig.add_trace(go.Bar(x=x,y=frame.volume,marker_color=colors,opacity=.68,name='Khối lượng',
-            text=times,hovertemplate='%{text}<br>KL %{y:.8f}<extra></extra>'),row=2,col=1)
+        fig.add_trace(go.Bar(x=x,width=WINDOWS[window]*800,y=frame.volume,marker_color=colors,opacity=.68,name='Khối lượng',
+            text=times,textposition='none',hovertemplate='%{text}<br>KL %{y:.8f}<extra></extra>'),row=2,col=1)
     price=frame.close.iloc[-1]
     fig.add_hline(y=price,line_dash='dot',line_color=colors[-1],line_width=1,row=1,col=1)
     fig.add_annotation(x=1,y=price,xref='paper',yref='y',text=f'{price:,}',showarrow=False,
@@ -173,8 +184,8 @@ def render():
         hovermode='x',hoverdistance=50,hoverlabel_bgcolor='#24334b',
         uirevision=f"{symbol}-{window}-{volume}-{st.session_state.get('view',0)}",
         xaxis_rangeslider_visible=False)
-    fig.update_xaxes(range=[max(-1,n-72),n+3],tickmode='array',tickvals=x[::10],
-        ticktext=times[::10],tickangle=0,tickfont_size=10,gridcolor='#202a39',showspikes=True,
+    fig.update_xaxes(type='date',range=[x[max(0,n-72)]-step,x[-1]+3*step],
+        tickformat='%H:%M:%S<br>%d/%m',tickangle=0,tickfont_size=10,gridcolor='#202a39',showspikes=True,
         spikemode='across',spikesnap='cursor',spikethickness=1,spikecolor='#94a3b8')
     fig.update_yaxes(side='right',gridcolor='#202a39',zeroline=False,showspikes=True,
         spikesnap='cursor',spikemode='across',spikethickness=1,spikecolor='#94a3b8')
@@ -186,7 +197,7 @@ def render():
         fig.update_xaxes(range=[x[first],fig.layout.xaxis.range[1]])
         fig.update_layout(margin_l=40)  # đủ chỗ cho nhãn trục FinBERT bên trái
         axis='y3' if volume else 'y2'
-        fig.add_trace(go.Scatter(x=[x for x,_ in points],y=[v['number'] for _,v in points],
+        fig.add_trace(go.Scatter(x=[v['at'].astimezone(VN).replace(tzinfo=None) for _,v in points],y=[v['number'] for _,v in points],
             text=[v['at'].astimezone(VN).strftime('%d/%m %H:%M:%S') for _,v in points],
             hovertemplate='%{text} GMT+7<br>FinBERT %{y:+.2f}<extra></extra>',
             name='FinBERT',mode='lines+markers',line=dict(color='#bc92ff',width=2),
