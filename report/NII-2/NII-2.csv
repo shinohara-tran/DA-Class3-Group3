@@ -1,0 +1,7 @@
+﻿Đầu vào,Trước,Sau,Thông báo sau thay đổi
+NVDA?,Gọi RAG,Dừng trước RAG,"Hãy bổ sung doanh nghiệp, chỉ tiêu và kỳ báo cáo. Ví dụ: Doanh thu của NVIDIA năm tài chính 2024 là bao nhiêu?"
+Apple?,Gọi RAG,Dừng trước RAG,"Hãy bổ sung doanh nghiệp, chỉ tiêu và kỳ báo cáo. Ví dụ: Doanh thu của NVIDIA năm tài chính 2024 là bao nhiêu?"
+risk × 511,Gọi RAG,Dừng trước RAG,"Câu hỏi có 513 token, vượt giới hạn 512 token của BGE. Hãy tách thành các câu ngắn hơn. Chưa gửi truy vấn."
+risk × 510,Gọi RAG,Gọi RAG,Cho phép gửi
+NVIDIA risk factors?,Gọi RAG,Gọi RAG,Cho phép gửi
+Ba dấu cách,Dừng trước RAG,Dừng trước RAG,Bạn hãy nhập câu hỏi.
