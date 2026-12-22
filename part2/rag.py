@@ -4,10 +4,11 @@ Only retrieved full_text is passed as evidence. No direct-answer shortcut.
 """
 from __future__ import annotations
 import argparse
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field, replace
 import json
 import os
 from pathlib import Path
+import re
 import time
 import urllib.error
 import urllib.request
@@ -40,8 +41,69 @@ class Answer:
     status: str
     retrieval_seconds: float
     generation_seconds: float
+    search_query: str = ''                          # NII-1: câu đã dịch dùng để truy xuất
+    tickers: list[str] = field(default_factory=list)  # NII-1: công ty nhận ra trong câu hỏi
+    mode: str = 'baseline'                          # baseline | filter | per_company
 
-def retrieve(question, k=5, method='sparse_dense', api_url=None):
+# NII-1: 13 công ty của team_docs_final. Tên trùng từ thường chỉ tính khi viết hoa.
+COMPANIES = {
+    'NVDA': ['nvidia'], 'AAPL': ['Apple'], 'MSFT': ['microsoft'], 'GOOGL': ['alphabet', 'google'],
+    'AMZN': ['Amazon'], 'META': ['Meta', 'facebook'], 'TSLA': ['tesla'], 'AMD': ['amd', 'advanced micro devices'],
+    'INTC': ['intel'], 'TSM': ['tsmc', 'taiwan semiconductor'], 'VFS': ['vinfast'],
+    'LLY': ['eli lilly', 'lilly'], 'JPM': ['jpmorgan', 'jp morgan', 'j.p. morgan'],
+}
+COMPARE = re.compile(r'\b(?:compare[sd]?|comparison|versus|vs\.?|differ(?:s|ence)?|so sánh|khác nhau|đối chiếu)\b', re.I)
+
+def find_tickers(question):
+    """Công ty nhắc trong câu hỏi, theo thứ tự xuất hiện."""
+    hits = []
+    for ticker, names in COMPANIES.items():
+        pats = [re.escape(n).replace(r'\ ', r'\s+') for n in names]
+        for pat, name in zip(pats, names):
+            flags = 0 if name[0].isupper() else re.I
+            m = re.search(r'(?<![\w.])' + pat + r'(?!\w)', question, flags) or re.search(r'\b' + ticker + r'\b', question)
+            if m:
+                hits.append((m.start(), ticker))
+                break
+    return [t for _, t in sorted(hits)]
+
+def needs_translation(question):
+    # Mô hình nhúng (BGE, SPLADE) chỉ học tiếng Anh: chữ có dấu/ngoài ASCII là câu cần dịch.
+    return any(ch.isalpha() and ord(ch) > 127 for ch in question)
+
+def translate_to_english(question, model=None, ollama_url=None):
+    if not needs_translation(question):
+        return question
+    base = (ollama_url or os.getenv('OLLAMA_URL','http://127.0.0.1:11434')).rstrip('/')
+    payload = {'model': model or os.getenv('OLLAMA_MODEL','qwen2.5:3b'), 'stream': False,
+        'messages': [{'role':'system','content':'Translate the user question into English for searching SEC filings. '
+            'Keep company names, tickers, numbers, years and units exactly. Output only the translated question.'},
+            {'role':'user','content':question}],
+        'options': {'temperature':0,'num_predict':200}}
+    try:
+        text = request_json(base+'/api/chat', payload, timeout=120)['message']['content'].strip()
+    except (RuntimeError, KeyError, TypeError):
+        return question  # không dịch được thì vẫn tìm bằng câu gốc
+    return text.splitlines()[0].strip().strip('"') or question
+
+def smart_retrieve(question, k=5, method='sparse_dense', api_url=None, model=None, ollama_url=None):
+    """NII-1: dịch câu hỏi sang tiếng Anh, lọc theo công ty; câu so sánh thì lấy đoạn riêng cho từng công ty."""
+    query = translate_to_english(question, model, ollama_url)
+    tickers = find_tickers(question)
+    if len(tickers) >= 2 and COMPARE.search(question) and k >= len(tickers):
+        groups = [retrieve(query, k//len(tickers) + (i < k % len(tickers)), method, api_url, [t])
+                  for i, t in enumerate(tickers)]
+        merged = [s for row in zip(*[g + [None]*k for g in groups]) for s in row if s][:k]
+        sources, mode = [replace(s, id=f'S{i+1}') for i, s in enumerate(merged)], 'per_company'
+    elif tickers:
+        sources, mode = retrieve(query, k, method, api_url, tickers), 'filter'
+    else:
+        sources, mode = [], 'baseline'
+    if not sources:  # công ty không có trong kho hoặc không nhận ra: tìm như cũ
+        sources, mode = retrieve(query, k, method, api_url), 'baseline'
+    return sources, query, tickers, mode
+
+def retrieve(question, k=5, method='sparse_dense', api_url=None, tickers=None):
     if not question.strip() or not 1 <= k <= 10:
         raise ValueError('Câu hỏi phải có nội dung và k từ 1 đến 10.')
     base = (api_url or os.getenv('HYBRID_API_URL','http://127.0.0.1:8016')).rstrip('/')
@@ -52,7 +114,10 @@ def retrieve(question, k=5, method='sparse_dense', api_url=None):
     counts = [status[key] for key in ('indexed_chunks','points_count','total_chunks') if key in status]
     if counts and (not isinstance(counts[0], (int,float)) or counts[0] <= 0):
         raise RuntimeError('Dịch vụ truy xuất chưa có dữ liệu khả dụng.')
-    result = request_json(base+'/api/search',{'query':question,'k':k,'method':method})
+    payload = {'query':question,'k':k,'method':method}
+    if tickers:
+        payload['tickers'] = list(tickers)
+    result = request_json(base+'/api/search',payload)
     sources = []
     for row in result.get('results',[])[:k]:
         text = row.get('full_text','').strip()
@@ -101,13 +166,17 @@ def generate(question, sources, model=None, ollama_url=None):
     except (KeyError, TypeError, ValueError):
         return '', [], 'invalid_response'
 
-def ask(question, k=5, method='sparse_dense', **options):
+def ask(question, k=5, method='sparse_dense', smart=True, **options):
     start = time.perf_counter()
-    sources = retrieve(question,k,method,options.get('api_url'))
+    if smart:
+        sources, query, tickers, mode = smart_retrieve(question, k, method, options.get('api_url'),
+                                                       options.get('model'), options.get('ollama_url'))
+    else:
+        sources, query, tickers, mode = retrieve(question,k,method,options.get('api_url')), question, [], 'baseline'
     retrieved = time.perf_counter()
     text, citations, status = generate(question,sources,options.get('model'),options.get('ollama_url'))
     return Answer(question,text,citations,sources,status,round(retrieved-start,3),
-                  round(time.perf_counter()-retrieved,3))
+                  round(time.perf_counter()-retrieved,3),query,tickers,mode)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -115,8 +184,9 @@ def main():
     parser.add_argument('--k',type=int,default=5)
     parser.add_argument('--method',choices=['sparse_dense','bm25_dense','rerank'],default='sparse_dense')
     parser.add_argument('--output',type=Path)
+    parser.add_argument('--baseline',action='store_true',help='Tắt NII-1 (không dịch, không lọc công ty)')
     args = parser.parse_args()
-    result = asdict(ask(args.question,args.k,args.method))
+    result = asdict(ask(args.question,args.k,args.method,smart=not args.baseline))
     print(json.dumps(result,ensure_ascii=False,indent=2))
     if args.output:
         args.output.parent.mkdir(parents=True,exist_ok=True)
