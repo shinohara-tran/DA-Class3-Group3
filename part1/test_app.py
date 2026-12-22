@@ -29,3 +29,12 @@ def test_junk_table_covers_every_case():
     df = app.build_ni4_junk_df()
     assert len(df) == len(app.NI4_JUNK_CASES)
     assert set(df["Kết quả"]) == {"Chặn", "Cho embed"}
+
+
+def test_strangers_fall_below_member_threshold():
+    records = app.load_reference_records()
+    members = [r for r in records if r["group"] == "Thành viên nhóm"]
+    strangers = [r for r in records if r["group"] != "Thành viên nhóm"]
+    assert len(members) == 4 and len(strangers) == 3
+    for s in strangers:
+        assert max(app.cosine_sim(s["embedding"], m["embedding"]) for m in members) < app.MIN_MEMBER_COSINE

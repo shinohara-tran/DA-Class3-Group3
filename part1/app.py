@@ -51,6 +51,9 @@ NI1_CASES = [
 
 # NI-4: tên dài nhất của nhóm 20 ký tự; > 60 gần như chắc là dán nhầm đoạn văn.
 MAX_NAME_CHARS = 60
+# Người lạ giống thành viên nhất: 0,625 (Đặng Quốc Khánh - Đinh Thanh Tùng); tên gõ sai thấp nhất: 0,703 (Đinh Thanh Tùg).
+# shortcut: ngưỡng chọn trên 3 tên lạ và 8 tên gõ sai, cần đo lại khi đổi mô hình hoặc thêm thành viên.
+MIN_MEMBER_COSINE = 0.65
 MAX_TOKENS = 256  # max_seq_length của all-MiniLM-L6-v2 trong sentence-transformers
 
 NI4_JUNK_CASES = ["", "   ", "123456", "😀😀😀", "!!! ???", "Trần Minh Hoàng 😀", "Hoàng123", "Trần " * 40]
@@ -454,6 +457,11 @@ def main():
             c2.metric("Thành viên gần nhất", best["Thành viên"])
             c3.metric("Cosine cao nhất", f"{best[sort_col]:.4f}")
             c4.metric("Thời gian embed local", f"{active_ms:.1f} ms")
+            if best[sort_col] < MIN_MEMBER_COSINE:
+                st.warning(
+                    f"Không đủ giống ai trong nhóm: cosine cao nhất {best[sort_col]:.4f} < {MIN_MEMBER_COSINE}. "
+                    "Có thể là người lạ, tên viết tắt hoặc không phải tên người."
+                )
 
             st.subheader("Độ tương đồng Cosine với 4 thành viên nhóm")
             st.dataframe(pd.DataFrame(sim_rows), use_container_width=True, hide_index=True)
