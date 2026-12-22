@@ -1,8 +1,9 @@
-"""NII-1: test nhận diện công ty, dịch câu hỏi và truy xuất theo từng công ty (giả lập API). pytest -q part2/test_rag.py"""
+"""NII-1, NII-3: test nhận diện công ty, dịch câu hỏi và truy xuất theo từng công ty (giả lập API). pytest -q part2/test_rag.py"""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import pytest  # noqa: E402
 import rag  # noqa: E402
 
 Q07 = 'Compare how Eli Lilly and JPMorgan Chase describe risks related to artificial intelligence.'
@@ -119,3 +120,79 @@ def test_guard_blocks_before_any_call(monkeypatch):
     monkeypatch.setattr(rag, 'request_json', no_call)
     r = rag.ask('Giá cổ phiếu NVIDIA hôm nay là bao nhiêu?', k=3)
     assert r.status == 'out_of_scope_realtime' and r.refusal_reason and r.mode == 'baseline' and r.sources == []
+
+
+@pytest.mark.parametrize('raw, expected', [
+    ('$383.3B', '$383.3 billion'), ('383.3 billion dollars', '$383.3 billion'), ('383,3 billion USD', '$383.3 billion'),
+    ('$383,285 million', '$383,285 million'), ('$1.234 billion', '$1.234 billion'), ('$2.5T', '$2.5 trillion'),
+    ('383,3 tỷ USD', '383.3 tỷ USD'), ('383,3 tỉ đô', '383.3 tỷ USD'), ('383.285 triệu USD', '383,285 triệu USD'),
+    ('1.234,5 tỷ đồng', '1,234.5 tỷ VND'), ('383,3 tỷ', '383.3 tỷ'),
+])
+def test_money_forms(raw, expected):
+    assert rag.normalize_question(f'Revenue {raw} right?')[0] == f'Revenue {expected} right?'
+
+
+def test_non_money_untouched():
+    for q in ['Does the 340B program affect Eli Lilly?', 'MI300 and Llama 7B', 'What is in the 10-K?', 'It spent $2023 million']:
+        text, years, _ = rag.normalize_question(q)
+        assert years == [] and ('$' in q or text == q)
+
+
+@pytest.mark.parametrize('q, years, explicit', [
+    ('Apple net sales FY23', [2023], True), ("Apple net sales FY'23", [2023], True),
+    ('Doanh thu Apple năm tài chính 2023?', [2023], True), ('Apple fiscal 2023 sales', [2023], True),
+    ('Doanh thu Apple năm 2023?', [2023], False), ('Compare 2022 and 2024', [2022, 2024], False),
+    ('Tesla revenue 2022-2024', [2022, 2023, 2024], False),
+    ('export controls announced in October 2022', [], False), ('sự kiện tháng 10 năm 2022', [], False),
+    ('NVIDIA revenue in Q3 2025', [], False), ('Doanh thu quý 3 năm 2025', [], False),
+])
+def test_years(q, years, explicit):
+    assert rag.normalize_question(q)[1:] == (years, explicit)
+
+
+def fake_store(monkeypatch, chats=None):
+    """Kho giả: Apple có FY2023, FY2024; đoạn FY2024 luôn xếp trước để lộ lỗi lấy nhầm năm."""
+    def request_json(url, payload=None, timeout=180):
+        if url.endswith('/api/status'):
+            return {'collection': 'team_docs_final'}
+        if url.endswith('/api/search'):
+            return {'results': [{'full_text': f'sales {y}', 'ticker': 'AAPL', 'fiscal_year': y, 'form_type': '10-K'}
+                                for y in ('FY2024', 'FY2023')] * 2}
+        (chats if chats is not None else []).append(payload)
+        body = {'answer': 'ok', 'citations': ['S1'], 'insufficient_evidence': False}
+        return {'done': True, 'message': {'content': rag.json.dumps(body)}}
+    monkeypatch.setattr(rag, 'request_json', request_json)
+
+
+def test_only_requested_year_is_used(monkeypatch):
+    fake_store(monkeypatch)
+    assert {s.period for s in rag.ask('Apple net sales FY23', k=2, periods=False).sources} == {'FY2024', 'FY2023'}
+    r = rag.ask('Apple net sales FY23', k=2)
+    assert [s.period for s in r.sources] == ['FY2023', 'FY2023'] and r.year_note == '' and r.status == 'answered'
+    r = rag.ask('Compare Apple sales in 2023 and 2024', k=2)
+    assert [s.period for s in r.sources] == ['FY2023', 'FY2024'] and [s.id for s in r.sources] == ['S1', 'S2']
+
+
+def test_missing_year_refuses_instead_of_using_another_year(monkeypatch):
+    chats = []
+    fake_store(monkeypatch, chats)
+    r = rag.ask('Apple net sales in fiscal 2019', k=2)
+    assert r.status == 'year_not_found' and r.sources == [] and chats == []
+    assert 'FY2019 của AAPL' in r.year_note and 'FY2023, FY2024' in r.year_note
+    r = rag.ask('Apple lawsuits since 2019', k=2)  # năm trần có thể là năm sự kiện: vẫn tìm nhưng cảnh báo
+    assert r.status == 'answered' and r.sources and 'FY2019' in r.year_note
+
+
+def test_vietnamese_question_stays_vietnamese():
+    text = rag.normalize_question('Doanh thu Apple FY23 có phải 383,3 tỷ USD không?')[0]
+    assert text == 'Doanh thu Apple năm tài chính 2023 có phải 383.3 tỷ USD không?'
+
+
+def test_figure_check():
+    question, asked = rag.figure_check("Is Apple's net revenue for fiscal year 2023 equal to $383.3 billion?")
+    assert question == "What was the exact figure reported for Apple's net revenue for fiscal year 2023? Include the unit, e.g. $1,234 million."
+    assert ' khớp' in rag.compare_figure('It was $383,285 million.', asked) and 'KHÔNG' not in rag.compare_figure('It was $383,285 million.', asked)
+    assert 'KHÔNG khớp' in rag.compare_figure('It was $394,328 million.', asked)
+    assert rag.compare_figure('It was 383,285.', asked) == ''  # thiếu đơn vị: không kết luận
+    assert rag.figure_check('What drove the $5 billion increase?') is None
+    assert rag.figure_check('Does VinFast disclose going concern doubt?') is None

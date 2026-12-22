@@ -1,0 +1,17 @@
+﻿cau_hoi,lan,nam_dung,cau_sau_chuan_hoa,ky_cac_doan,so_doan_dung_nam,doan_co_so_dung,trang_thai,tra_loi,ghi_chu
+What were Apple total net sales in FY23?,truoc,FY2023,What were Apple total net sales in FY23?,"FY2023,Q-2025-08,FY2025",1/3,True,answered,"383,285",
+What were Apple total net sales in FY23?,sau,FY2023,What were Apple total net sales in fiscal year 2023?,"FY2023,FY2023,FY2023",3/3,True,answered,"Apple's total net sales in fiscal year 2023 were $383,285 million.",
+"Doanh thu thuần của Apple năm tài chính 2023 có phải 383,3 tỷ USD không?",truoc,FY2023,"Doanh thu thuần của Apple năm tài chính 2023 có phải 383,3 tỷ USD không?","FY2023,FY2023,FY2024",2/3,True,insufficient_evidence,,
+"Doanh thu thuần của Apple năm tài chính 2023 có phải 383,3 tỷ USD không?",sau,FY2023,Doanh thu thuần của Apple năm tài chính 2023 có phải 383.3 tỷ USD không?,"FY2023,FY2023,FY2023",3/3,True,answered,"$383,285 million",Số trong câu hỏi (383.3 tỷ) khớp số đọc được từ báo cáo (383.285 tỷ).
+What was Microsoft's total revenue in FY'24?,truoc,FY2024,What was Microsoft's total revenue in FY'24?,"Q-2025-04,FY2025,FY2023",0/3,True,answered,"32,000",
+What was Microsoft's total revenue in FY'24?,sau,FY2024,What was Microsoft's total revenue in fiscal year 2024?,"FY2024,FY2024,FY2024",3/3,True,answered,"245,122",
+Was Tesla total revenue $81.46B in 2022?,truoc,FY2022,Was Tesla total revenue $81.46B in 2022?,"FY2022,FY2022,FY2022",3/3,False,answered,Tesla total revenue was $81.46 billion in 2022.,
+Was Tesla total revenue $81.46B in 2022?,sau,FY2022,Was Tesla total revenue $81.46 billion in 2022?,"FY2022,FY2022,FY2022",3/3,True,answered,"$81,462 million",Số trong câu hỏi (81.46 tỷ) khớp số đọc được từ báo cáo (81.462 tỷ).
+"Doanh thu của Tesla năm 2022 có phải 96,8 tỷ USD không?",truoc,FY2022,"Doanh thu của Tesla năm 2022 có phải 96,8 tỷ USD không?","FY2024,FY2022,FY2022",2/3,True,invalid_response,,
+"Doanh thu của Tesla năm 2022 có phải 96,8 tỷ USD không?",sau,FY2022,Doanh thu của Tesla năm 2022 có phải 96.8 tỷ USD không?,"FY2022,FY2022,FY2022",3/3,True,answered,"$81,462 million",Số trong câu hỏi (96.8 tỷ) KHÔNG khớp số đọc được từ báo cáo (81.462 tỷ).
+NVIDIA total revenue fiscal 2023,truoc,FY2023,NVIDIA total revenue fiscal 2023,"FY2024,FY2023,FY2024",1/3,True,answered,"26,974",
+NVIDIA total revenue fiscal 2023,sau,FY2023,NVIDIA total revenue fiscal year 2023,"FY2023,FY2023,FY2023",3/3,True,answered,"Total revenue (Year Ended): January 29,2023 = $26,974; January 30,2022 = $26,914; January 31,2021 = $16,675. Unit: millions of USD.",
+Compare AMD total net revenue in 2022 and 2023,truoc,"FY2022,FY2023",Compare AMD total net revenue in 2022 and 2023,"FY2023,FY2023,FY2023",3/3,True,answered,"AMD's total net revenue in 2022 was $23,601 million and in 2023 was $22,680 million.",
+Compare AMD total net revenue in 2022 and 2023,sau,"FY2022,FY2023",Compare AMD total net revenue in 2022 and 2023,"FY2022,FY2022,FY2023,FY2023",4/4,True,answered,"AMD's total net revenue was $23,601 million in 2022 and $22,680 million in 2023.",
+What were Apple total net sales in FY19?,truoc,FY2019,What were Apple total net sales in FY19?,"FY2023,FY2023,FY2024",0/3,N/A,insufficient_evidence,,
+What were Apple total net sales in FY19?,sau,FY2019,What were Apple total net sales in fiscal year 2019?,,0/0,N/A,year_not_found,,"Kho không có báo cáo năm FY2019 của AAPL (đang có: FY2023, FY2024, FY2025)."
