@@ -1,0 +1,5 @@
+﻿Phép chiếu,Phương sai giữ lại,Trùng top 3 trung bình,Trần Minh Hoàng,Nguyễn Tiến Bình,Nguyễn Đức Huy Hoàng,Đinh Thanh Tùng,Đặng Quốc Khánh,Lê Thị Mai Anh,Dương Hải Yến
+PCA2,48.25%,71.43%,2,2,3,2,2,2,2
+t-SNE2,Không áp dụng,61.90%,2,2,3,1,1,2,2
+PCA3,65.28%,76.19%,2,2,3,3,2,2,2
+t-SNE3,Không áp dụng,47.62%,0,3,2,2,1,1,1
