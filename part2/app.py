@@ -43,6 +43,8 @@ if 'answer' in st.session_state:
         st.warning(result.year_note)
     if result.status == 'answered':
         st.write(result.answer)
+        if result.figure_note:
+            st.info(result.figure_note)
         if result.answer_en:
             with st.expander('Bản tiếng Anh gốc (để đối chiếu bản dịch)'):
                 st.write(result.answer_en)

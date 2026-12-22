@@ -115,13 +115,13 @@ def test_baseline_unchanged(monkeypatch):
 
 
 @pytest.mark.parametrize('raw, expected', [
-    ('$383.3B', '$383.3 billion'), ('383,3 tỷ USD', '$383.3 billion'), ('383,3 tỉ đô', '$383.3 billion'),
-    ('383.3 billion dollars', '$383.3 billion'), ('$383,285 million', '$383,285 million'),
-    ('383.285 triệu USD', '$383,285 million'), ('1.234,5 tỷ đồng', '1,234.5 billion VND'),
-    ('383,3 tỷ', '383.3 billion'), ('$1.234 billion', '$1.234 billion'), ('$2.5T', '$2.5 trillion'),
+    ('$383.3B', '$383.3 billion'), ('383.3 billion dollars', '$383.3 billion'), ('383,3 billion USD', '$383.3 billion'),
+    ('$383,285 million', '$383,285 million'), ('$1.234 billion', '$1.234 billion'), ('$2.5T', '$2.5 trillion'),
+    ('383,3 tỷ USD', '383.3 tỷ USD'), ('383,3 tỉ đô', '383.3 tỷ USD'), ('383.285 triệu USD', '383,285 triệu USD'),
+    ('1.234,5 tỷ đồng', '1,234.5 tỷ VND'), ('383,3 tỷ', '383.3 tỷ'),
 ])
 def test_money_forms(raw, expected):
-    assert rag.normalize_question(f'Doanh thu {raw} đúng không?')[0] == f'Doanh thu {expected} đúng không?'
+    assert rag.normalize_question(f'Revenue {raw} right?')[0] == f'Revenue {expected} right?'
 
 
 def test_non_money_untouched():
@@ -173,3 +173,18 @@ def test_missing_year_refuses_instead_of_using_another_year(monkeypatch):
     assert 'FY2019 của AAPL' in r.year_note and 'FY2023, FY2024' in r.year_note
     r = rag.ask('Apple lawsuits since 2019', k=2)  # năm trần có thể là năm sự kiện: vẫn tìm nhưng cảnh báo
     assert r.status == 'answered' and r.sources and 'FY2019' in r.year_note
+
+
+def test_vietnamese_question_stays_vietnamese():
+    text = rag.normalize_question('Doanh thu Apple FY23 có phải 383,3 tỷ USD không?')[0]
+    assert text == 'Doanh thu Apple năm tài chính 2023 có phải 383.3 tỷ USD không?'
+
+
+def test_figure_check():
+    question, asked = rag.figure_check("Is Apple's net revenue for fiscal year 2023 equal to $383.3 billion?")
+    assert question == "What was the exact figure reported for Apple's net revenue for fiscal year 2023? Include the unit, e.g. $1,234 million."
+    assert ' khớp' in rag.compare_figure('It was $383,285 million.', asked) and 'KHÔNG' not in rag.compare_figure('It was $383,285 million.', asked)
+    assert 'KHÔNG khớp' in rag.compare_figure('It was $394,328 million.', asked)
+    assert rag.compare_figure('It was 383,285.', asked) == ''  # thiếu đơn vị: không kết luận
+    assert rag.figure_check('What drove the $5 billion increase?') is None
+    assert rag.figure_check('Does VinFast disclose going concern doubt?') is None

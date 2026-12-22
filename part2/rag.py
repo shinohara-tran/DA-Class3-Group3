@@ -47,6 +47,7 @@ class Answer:
     answer_en: str = ''                             # NII-1: bản tiếng Anh gốc khi câu trả lời là bản dịch
     normalized: str = ''                            # NII-3: câu hỏi sau khi chuẩn hoá số và năm
     years: list[int] = field(default_factory=list)  # NII-3: năm tài chính nhận ra
+    figure_note: str = ''                           # NII-3: số trong câu hỏi có khớp số trong báo cáo không
     year_note: str = ''                             # NII-3: thiếu báo cáo của năm nào, kho đang có năm nào
 
 # NII-1: 13 công ty của team_docs_final. Tên trùng từ thường chỉ tính khi viết hoa.
@@ -102,7 +103,9 @@ def parse_number(text, vietnamese):
             return '.'.join(groups)
     return text
 
-def _money(match):
+VN_UNITS = {'billion':'tỷ','million':'triệu','trillion':'nghìn tỷ'}
+
+def _money(match, vietnamese=False):
     unit = re.sub(r'\s+', ' ', match['unit'].lower())
     after = (match['after'] or '').strip().lower()
     vnd = after in ('vnd', 'vnđ', 'đồng')
@@ -110,6 +113,8 @@ def _money(match):
         return match[0]  # 340B, 7B... là tên chương trình/mô hình, không phải tiền
     lead = match[0][:len(match[0]) - len(match[0].lstrip())]
     number = parse_number(match['num'], unit in ('tỷ','tỉ','triệu','nghìn tỷ','nghìn tỉ'))
+    if vietnamese:
+        return f"{lead}{number} {VN_UNITS[UNITS[unit]]}{' VND' if vnd else ' USD' if match['cur'] or after else ''}"
     usd = '$' if (match['cur'] or after) and not vnd else ''
     return f"{lead}{usd}{number} {UNITS[unit]}{' VND' if vnd else ''}"
 
@@ -123,14 +128,46 @@ def normalize_question(question):
     cần bảng quý tài chính -> tháng nộp của từng công ty khi muốn lọc.
     """
     years, explicit = [], bool(FISCAL_YEAR.search(question))
-    text = MONEY.sub(_money, question)
-    text = FISCAL_YEAR.sub(lambda m: f'fiscal year {_full_year(m[1])}', text)
+    # Câu tiếng Việt chuẩn hoá bằng đơn vị tiếng Việt: trộn tiếng Anh vào thì model dịch dở dang.
+    # smart_retrieve chuẩn hoá lần nữa sau khi dịch.
+    vietnamese = needs_translation(question)
+    text = MONEY.sub(lambda m: _money(m, vietnamese), question)
+    label = 'năm tài chính' if vietnamese else 'fiscal year'
+    text = FISCAL_YEAR.sub(lambda m: f'{label} {_full_year(m[1])}', text)
     if not QUARTER.search(question):
         for a, b in YEAR_RANGE.findall(text):
             if 0 < int(b) - int(a) <= 4:
                 years += range(int(a), int(b) + 1)
         years += [int(m[1]) for m in BARE_YEAR.finditer(text) if not DATED.search(text[:m.start()])]
     return text, sorted(set(years)), explicit
+
+SCALE = {'million':1e6,'billion':1e9,'trillion':1e12}
+OPEN_QUESTION = re.compile(r'\b(?:what|which|how|why|who|when|where|compare)\b', re.I)
+
+def figure_check(query):
+    """'Is Apple's net sales in 2023 equal to $383.3 billion?' -> (câu hỏi lấy số, số người dùng đưa ra).
+    Model 3B so số hay sai, nên chỉ nhờ nó đọc số trong báo cáo, việc so sánh để code làm. Không phải dạng này: None."""
+    amounts = list(MONEY.finditer(query))
+    if len(amounts) != 1 or OPEN_QUESTION.search(query):
+        return None
+    subject = re.sub(r'^\s*(?:is|are|was|were|did|does|do)\s+', '', MONEY.sub('', query), flags=re.I)
+    subject = re.sub(r'\s+(?:is|was|were|be|equals?|equal\s+to|of|reach|total)?\s*(?=\?|$)', '', subject).strip(' ?.')
+    return f'What was the exact figure reported for {subject}? Include the unit, e.g. $1,234 million.', amounts[0]
+
+def _amount(match):
+    unit = UNITS[re.sub(r'\s+', ' ', match['unit'].lower())]
+    return parse_number(match['num'], False).replace(',', ''), unit
+
+def compare_figure(answer, asked):
+    """Số trong câu trả lời có khớp số người dùng hỏi không, làm tròn theo số chữ số họ viết."""
+    found = {float(n) * SCALE[u] for n, u in map(_amount, MONEY.finditer(answer))}
+    if len(found) != 1:  # không đọc được đúng một số tiền: không kết luận
+        return ''
+    number, unit = _amount(asked)
+    actual = found.pop() / SCALE[unit]
+    same = round(actual, len(number.partition('.')[2])) == float(number)
+    return (f"Số trong câu hỏi ({number} {VN_UNITS[unit]}) {'khớp' if same else 'KHÔNG khớp'} "
+            f"số đọc được từ báo cáo ({actual:,.3f} {VN_UNITS[unit]}).")
 
 def needs_translation(question):
     # Mô hình nhúng (BGE, SPLADE) chỉ học tiếng Anh: chữ có dấu/ngoài ASCII là câu cần dịch.
@@ -155,6 +192,8 @@ def smart_retrieve(question, k=5, method='sparse_dense', api_url=None, model=Non
     """NII-1: dịch câu hỏi sang tiếng Anh, lọc theo công ty; câu so sánh thì lấy đoạn riêng cho từng công ty.
     NII-3: có years thì chỉ lấy đoạn trong báo cáo năm đó; nhiều năm thì chia đều số đoạn cho từng năm."""
     query = translate_to_english(question, model, ollama_url)
+    if years and query != question:
+        query = normalize_question(query)[0]
     missing = [str(y) for y in years if str(y) not in query]
     if missing:  # bản dịch làm rơi năm
         query += f" (fiscal year {', '.join(missing)})"
@@ -232,6 +271,8 @@ def generate(question, sources, model=None, ollama_url=None):
             raise ValueError('Wrong response types')
         if insufficient:
             return '', [], 'insufficient_evidence'
+        if answer.strip(' .').lower() in ('true','false'):
+            return '', [], 'invalid_response'
         valid = {s.id for s in sources}
         if not answer.strip() or not citations or any(not isinstance(c,str) or c not in valid for c in citations):
             return '', [], 'invalid_citations'
@@ -286,7 +327,7 @@ def missing_year_note(sources, tickers, years, query, method, api_url):
 
 def ask(question, k=5, method='sparse_dense', smart=True, periods=True, **options):
     start = time.perf_counter()
-    original, years, note = question, [], ''
+    original, years, note, figure_note = question, [], '', ''
     if periods:
         question, years, explicit = normalize_question(question)
     if smart:
@@ -304,15 +345,19 @@ def ask(question, k=5, method='sparse_dense', smart=True, periods=True, **option
         sources, query, tickers, mode = retrieve(question,k,method,options.get('api_url')), question, [], 'baseline'
     retrieved = time.perf_counter()
     llm = options.get('model'), options.get('ollama_url')
+    check = figure_check(query) if periods and smart and mode != 'per_company' else None
     if mode == 'per_company':
         text, citations, status = generate_per_company(query, sources, tickers, *llm)
     else:
-        text, citations, status = generate(query, sources, *llm)
+        text, citations, status = generate(check[0] if check else query, sources, *llm)
+        if check and status == 'answered':
+            figure_note = compare_figure(text, check[1])
     answer_en = ''
-    if status == 'answered' and needs_translation(question) and query != question:  # model 3B viết thẳng tiếng Việt hay vỡ chữ: trả lời tiếng Anh rồi dịch
+    # Câu chỉ hỏi một con số thì không dịch: dịch con số trần, model bịa thêm chữ.
+    if status == 'answered' and not check and needs_translation(question) and query != question:  # model 3B viết thẳng tiếng Việt hay vỡ chữ: trả lời tiếng Anh rồi dịch
         answer_en, text = text, translate_answer(text, question, *llm)
     return Answer(original,text,citations,sources,status,round(retrieved-start,3),
-                  round(time.perf_counter()-retrieved,3),query,tickers,mode,answer_en,question,years,note)
+                  round(time.perf_counter()-retrieved,3),query,tickers,mode,answer_en,question,years,figure_note,note)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
