@@ -1,0 +1,12 @@
+﻿Loại,Tên nhập,Tên đúng,Hạng tên đúng (L6),Hạng tên đúng (đa ngữ),Gần nhất (L6),Cosine tên đúng (L6),Gần nhất (đa ngữ),Cosine tên đúng (đa ngữ),Token [UNK] (L6)
+Khác hệ chữ,王伟,Wang Wei,2,2,Wang Fang (0.5143),0.4971,Wang Fang (0.8850),0.8348,1
+Khác hệ chữ,田中宏,Tanaka Hiroshi,4,1,Nguyễn Đức Huy Hoàng (0.3472),0.2838,Tanaka Hiroshi (0.9094),0.9094,1
+Khác hệ chữ,김민준,Kim Min-jun,4,7,Kim Seo-yeon (0.3599),0.3254,Đặng Quốc Khánh (0.7426),0.5785,0
+Khác hệ chữ,Иван Петров,Ivan Petrov,2,1,Ivan Ivanov (0.4904),0.4879,Ivan Petrov (0.9615),0.9615,0
+Khác hệ chữ,محمد علي,Muhammad Ali,1,1,Muhammad Ali (0.4141),0.4141,Muhammad Ali (0.9649),0.9649,0
+Khác hệ chữ,राहुल शर्मा,Rahul Sharma,5,1,Dương Hải Yến (0.5215),0.3856,Rahul Sharma (0.9480),0.948,0
+Chữ Latin,Jon Smith,John Smith,1,1,John Smith (0.8528),0.8528,John Smith (0.8791),0.8791,0
+Chữ Latin,Hiroshi Tanaka,Tanaka Hiroshi,1,1,Tanaka Hiroshi (0.9588),0.9588,Tanaka Hiroshi (0.9831),0.9831,0
+Chữ Latin,Wei Wang,Wang Wei,1,1,Wang Wei (0.9715),0.9715,Wang Wei (0.9890),0.989,0
+Chữ Latin,José García,Jose Garcia,1,1,Jose Garcia (1.0000),1.0,Jose Garcia (0.9857),0.9857,0
+Chữ Latin,Jürgen Müller,Juergen Mueller,1,1,Juergen Mueller (0.5357),0.5357,Juergen Mueller (0.6368),0.6368,0
