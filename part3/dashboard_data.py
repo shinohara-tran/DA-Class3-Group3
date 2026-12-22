@@ -1,5 +1,6 @@
 """Bounded OHLCV storage; reject invalid bars, keep event-time ordering."""
 from datetime import datetime
+import heapq
 import math
 import threading
 
@@ -37,6 +38,8 @@ def validate_bar(data):
         raise ValueError('Invalid trade count')
     return bar
 
+LATENCY_BARS = 50
+
 class BarStore:
     def __init__(self,limit=300):
         self.limit=limit
@@ -44,8 +47,10 @@ class BarStore:
         self.lock=threading.Lock()
         self.rejected=0
         self.received=0
+        self.arrivals={name:[] for name in WINDOWS}  # NIII-2: (lúc nến đến topic, độ trễ giây) của các nến mới nhất
+        self.off_clock={name:0 for name in WINDOWS}  # NIII-2: lần cuối nhận nến không theo đồng hồ thật
 
-    def add(self,data):
+    def add(self,data,arrived=None):
         try:
             bar=validate_bar(data)
         except (KeyError,TypeError,ValueError,AttributeError):
@@ -55,6 +60,14 @@ class BarStore:
         # Canonical instant makes timezone-equivalent timestamps deduplicate.
         instant=timestamp(bar['window_start']).timestamp()
         with self.lock:
+            # Chỉ tính lần đến đầu tiên: job Flink chạy lại phát lại nến cũ, không phải nến trễ.
+            if arrived is not None and instant not in self.bars.get(key,{}):
+                heap,late=self.arrivals[bar['window']],arrived-timestamp(bar['window_end']).timestamp()
+                if -1<=late<=3600:
+                    heapq.heappush(heap,(arrived,late))
+                    if len(heap)>LATENCY_BARS: heapq.heappop(heap)
+                else:  # replay giữ giờ cũ hoặc chạy nhanh hơn đồng hồ: hiệu hai mốc không phải độ trễ
+                    self.off_clock[bar['window']]=max(self.off_clock[bar['window']],arrived)
             bucket=self.bars.setdefault(key,{})
             bucket[instant]=bar
             for old in sorted(bucket)[:-self.limit]: del bucket[old]
@@ -65,6 +78,17 @@ class BarStore:
         with self.lock:
             bucket=self.bars.get((symbol,window),{})
             return [dict(bucket[t]) for t in sorted(bucket)], self.received,self.rejected
+
+    def latency(self,window):
+        """NIII-2: p50/p95 độ trễ (nến đến topic - cuối cửa sổ) của các nến mới nhất, gộp 5 coin."""
+        with self.lock:
+            heap,off_clock=list(self.arrivals[window]),self.off_clock[window]
+        last=max(heap)[0] if heap else 0
+        if off_clock>last or not heap:
+            return {'n':0,'simulated':off_clock>last}
+        real=sorted(seconds for at,seconds in heap if last-at<=3600)  # không trộn với lần chạy trước
+        rank=lambda q:real[math.ceil(q*len(real))-1]
+        return {'n':len(real),'p50':rank(.5),'p95':rank(.95),'max':real[-1],'values':real,'last':last}
 
 class LiveBars:
     def __init__(self,brokers,store=None,topics=("crypto.ohlcv",)):
@@ -98,7 +122,8 @@ class LiveBars:
                                 if not isinstance(value,dict): raise ValueError('Not an object')
                                 if message.topic != 'crypto.ohlcv':
                                     value['_topic']=message.topic
-                                if self.store.add(value): self.error=''
+                                late=(message.timestamp/1000,) if message.topic == 'crypto.ohlcv' else ()
+                                if self.store.add(value,*late): self.error=''
                             except (ValueError,TypeError,UnicodeDecodeError):
                                 with self.store.lock: self.store.rejected+=1
             except Exception as exc:
