@@ -124,3 +124,13 @@ def test_niii4_sink_drops_same_title_within_24h(tmp_path):
     assert sink.put(msg(3, "Bitcoin Tops $100K", "2026-12-03T00:00:00Z"))
     sink.close()
     assert sink.duplicates == 1 and npd.Sink(tmp_path / "n.jsonl", None).titles
+
+
+def test_niii4_check_raw_counts_and_keeps_file(tmp_path):
+    import eval_news_filter as ev
+    rows = [("1", "Bitcoin Tops $100K", "2026-12-01T00:00:00Z"), ("2", "Bitcoin tops $100K!", "2026-12-01T05:00:00Z"),
+            ("3", "Bitcoin sube a máximo", "2026-12-01T06:00:00Z"), ("4", "Whales Buy DOGE Coin", "2026-12-02T00:00:00Z")]
+    f = tmp_path / "raw.jsonl"
+    f.write_text("\n".join(ev.json.dumps({"news_id": i, "title": t, "published_at": a, "symbols": []}) for i, t, a in rows), encoding="utf-8")
+    before = f.read_bytes()
+    assert ev.check_raw(f) == (4, 1, 1, 1) and f.read_bytes() == before

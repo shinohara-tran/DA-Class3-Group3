@@ -2,10 +2,13 @@
 tren tap tieu de co nhan data/labels/news_filter_cases.csv.
 
     python part3/eval_news_filter.py
+    python part3/eval_news_filter.py --raw data/raw/news_raw.jsonl   # chi doc: luat moi bo bao nhieu tin that
 """
 import csv
+import json
 from pathlib import Path
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).parent))
 import news_producer as npd  # noqa: E402
@@ -19,6 +22,25 @@ def old_rule(title):
 
 def new_rule(title):
     return sorted(set(npd.match_coins(title))) if npd.is_english(title) else []
+
+
+def check_raw(path):
+    """Chay lai luat moi tren tin da luu (khong sua file goc)."""
+    msgs = [json.loads(line) for line in Path(path).open(encoding="utf-8") if line.strip()]
+    foreign = [m for m in msgs if not npd.is_english(m["title"])]
+    dups = []
+    with tempfile.TemporaryDirectory() as tmp:
+        sink = npd.Sink(Path(tmp) / "kept.jsonl", None)
+        for m in sorted(msgs, key=lambda m: m["published_at"] or ""):
+            if m not in foreign and not sink.put(m):
+                dups.append(m)
+        sink.close()
+    ticker_only = [m for m in msgs if npd.DOGE_TICKER.search(m["title"]) and not npd.KEYWORDS["DOGE/USD"].search(m["title"])]
+    for name, group in (("co chu ngoai ASCII", foreign), ("trung tieu de trong 24h", dups), ("viet DOGE, khong viet Dogecoin", ticker_only)):
+        print(f"\n{name}: {len(group)}/{len(msgs)}")
+        for m in group[:15]:
+            print("  ", m["published_at"], m["symbols"], m["title"])
+    return len(msgs), len(foreign), len(dups), len(ticker_only)
 
 
 def main():
@@ -37,4 +59,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 3 and sys.argv[1] == "--raw":
+        check_raw(sys.argv[2])
+    else:
+        main()
