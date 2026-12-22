@@ -1,9 +1,9 @@
 ﻿Loại biến thể,Tên nhập vào,Tên gốc,Trước chuẩn hóa,Sau bỏ dấu (Đ→D),Sau bỏ dấu + sắp từ,Chênh lệch (Δ)
-Bỏ dấu,Tran Minh Hoang,Trần Minh Hoàng,1.0,1.0,1.0,-0.0
-Bỏ dấu (có Đ),Dinh Thanh Tung,Đinh Thanh Tùng,0.8202,1.0,1.0,0.1798
-Bỏ dấu (có Đ),Nguyen Duc Huy Hoang,Nguyễn Đức Huy Hoàng,0.8873,1.0,1.0,0.1127
+Bỏ dấu,Tran Minh Hoang,Trần Minh Hoàng,1.0,1.0,1.0,0.0
+Bỏ dấu (có Đ),Dinh Thanh Tung,Đinh Thanh Tùng,0.82,1.0,1.0,0.18
+Bỏ dấu (có Đ),Nguyen Duc Huy Hoang,Nguyễn Đức Huy Hoàng,0.8921,1.0,1.0,0.1079
 Bỏ dấu,Nguyen Tien Binh,Nguyễn Tiến Bình,1.0,1.0,1.0,0.0
 Đảo thứ tự,Hoàng Trần Minh,Trần Minh Hoàng,0.9741,0.9741,1.0,0.0259
 Đảo thứ tự,Bình Nguyễn Tiến,Nguyễn Tiến Bình,0.9618,0.9618,1.0,0.0382
 Viết tắt,T. M. Hoàng,Trần Minh Hoàng,0.6212,0.656,0.6836,0.0624
-Viết tắt,N. T. Bình,Nguyễn Tiến Bình,0.5233,0.5322,0.5018,-0.0215
+Viết tắt,N. T. Bình,Nguyễn Tiến Bình,0.5231,0.5322,0.5018,-0.0214
