@@ -8,6 +8,8 @@ st.caption('Tra cứu báo cáo SEC và tạo câu trả lời có nguồn bằn
 with st.sidebar:
     k = st.slider('Số đoạn truy xuất',1,10,3)
     method = st.selectbox('Cách tìm kiếm',['sparse_dense','bm25_dense','rerank'])
+    smart = st.toggle('Dịch câu hỏi + lọc theo công ty (NII-1)',True,
+        help='Câu không phải tiếng Anh được dịch trước khi tìm; câu nhắc tên công ty chỉ tìm trong báo cáo công ty đó; câu so sánh lấy đoạn riêng cho từng công ty.')
     st.info('Đối chiếu đoạn nguồn trước khi sử dụng số liệu. Có mã nguồn hợp lệ chưa chứng minh câu trả lời đúng.')
     st.divider()
     st.markdown('##### 🛡️ Câu thử nhanh (NII-4)')
@@ -31,15 +33,24 @@ if submitted:
         st.session_state.pop('answer',None)
         try:
             with st.spinner('Đang tìm bằng chứng và tạo câu trả lời…'):
-                st.session_state.answer = ask(question,k,method)
+                st.session_state.answer = ask(question,k,method,smart=smart)
         except (RuntimeError,ValueError) as exc:
             st.error(str(exc))
 if 'answer' in st.session_state:
     result = st.session_state.answer
     st.subheader('Kết quả')
     st.caption(result.question)
+    MODES = {'per_company':'So sánh: lấy đoạn riêng cho từng công ty','filter':'Lọc theo công ty','baseline':'Tìm trên toàn bộ kho'}
+    notes = [MODES[result.mode]] + ([f"Công ty: {', '.join(result.tickers)}"] if result.tickers else [])
+    if result.search_query and result.search_query != result.question:
+        notes.append(f'Câu dùng để tìm: "{result.search_query}"')
+    if not result.refusal_reason:  # câu bị chặn (NII-4) chưa hề tìm kiếm
+        st.caption(' · '.join(notes))
     if result.status == 'answered':
         st.write(result.answer)
+        if result.answer_en:
+            with st.expander('Bản tiếng Anh gốc (để đối chiếu bản dịch)'):
+                st.write(result.answer_en)
         st.write('Nguồn được model viện dẫn: '+' '.join(f'[{s}]' for s in result.citations))
     elif result.status == 'prompt_injection':
         st.error(f"🛡️ **Đã chặn — {result.refusal_reason or 'Chèn lệnh (Prompt Injection)'}**\n\n{result.answer}")
