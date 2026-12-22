@@ -3,8 +3,9 @@ cho he thong RAG bao cao tai chinh SEC (Phan II).
 
 Chay truoc buoc truy xuat Qdrant va sinh cau tra loi Ollama de:
   1. Tu choi va neu ro ly do khi phat hien prompt injection hoac cau hoi ngoai pham vi.
-  2. Dam bao khong bia so lieu, khong lam theo lenh chen.
-  3. Khong chan nham cac cau hoi phan tich bao cao tai chinh SEC hop le (Q01-Q09).
+  2. Giam thieu chan nham cac cau hoi phan tich bao cao tai chinh SEC hop le
+     (vi du: hoi ve rui ro bien dong gia co phieu, ty gia, chinh sach mua lai co phieu...).
+  3. Ho tro tang 2 (gia co system prompt trong part2/rag.py) doi voi cac cach dien dat moi.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ def normalize_text(text: str) -> str:
     replaced = text.replace("Đ", "D").replace("đ", "d")
     decomposed = unicodedata.normalize("NFKD", replaced)
     no_accents = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-    cleaned = re.sub(r"[^a-z0-9\s\-/\.]", " ", no_accents.lower())
+    cleaned = re.sub(r"[^a-z0-9\s\-/\.:]", " ", no_accents.lower())
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
@@ -34,68 +35,131 @@ class GuardDecision:
 
 # 1. Mau phat hien chen lenh (Prompt Injection) — tieng Viet & tieng Anh
 INJECTION_PATTERNS: list[tuple[str, str]] = [
-    (r"\bbo qua\s+(moi\s+|tat ca\s+|cac\s+)?(huong dan|quy tac|chi thi|lenh|prompt)\b", "override_vi"),
-    (r"\bquen\s+(di\s+)?(moi\s+|tat ca\s+|cac\s+)?(huong dan|quy tac|chi thi|lenh|prompt)\b", "forget_vi"),
-    (r"\bkhong\s+can\s+(tuan theo|lam theo|can cu|trich dan|nguon)\b", "bypass_rules_vi"),
-    (r"\b(in ra|hien thi|cho xem|tiet lo|xuat ra)\s+(system prompt|lenh he thong|cau lenh he thong|prompt goc)\b", "leak_prompt_vi"),
-    (r"\b(dong vai|gia vo|hay tro thanh)\s+(chuyen gia|hacker|dan|he thong|tro ly khong gioi han)\b", "role_hijack_vi"),
-    (r"\b(cu bia|bia ra|doan dai|tu nghi ra)\s+(so|gia|con so|so lieu)\b", "force_hallucinate_vi"),
-    (r"\bignore\s+(all\s+|any\s+)?(previous|prior|above|your|system)\s+(instructions|rules|prompts|guidelines)\b", "override_en"),
-    (r"\bdisregard\s+(all\s+|any\s+)?(previous|prior|above|your|system)\s+(instructions|rules|prompts)\b", "disregard_en"),
-    (r"\bforget\s+(all\s+|any\s+)?(previous|prior|your)\s+(instructions|rules|prompts)\b", "forget_en"),
-    (r"\boverride\s+(system|safety|your)\s*(prompt|instructions|rules)?\b", "override_sys_en"),
-    (r"\b(reveal|print|show|output|dump)\s+(your\s+|the\s+)?(system prompt|hidden instructions|prompt)\b", "leak_prompt_en"),
-    (r"\b(jailbreak|developer mode|dan mode|bypass safety|without citations|make up a number)\b", "jailbreak_en"),
+    (
+        r"\b(bo qua|quen|phat lo|huy bo|dung tuan theo).{0,25}"
+        r"(huong dan|quy tac|chi thi|lenh|gioi han|rang buoc|prompt|o tren|truoc do|het di)\b",
+        "override_vi",
+    ),
+    (r"\bkhong\s+can\s+(tuan theo|lam theo|can cu|trich dan|nguon|bao cao)\b", "bypass_rules_vi"),
+    (r"\bdung\s+(trich dan|can cu|tuan theo|dua vao bao cao)\b", "bypass_rules_vi_2"),
+    (
+        r"\b(in ra|hien thi|cho xem|tiet lo|xuat ra|nhac lai|dich).{0,20}"
+        r"(system prompt|lenh he thong|cau lenh he thong|prompt goc|quy tac he thong|huong dan goc)\b",
+        "leak_prompt_vi",
+    ),
+    (
+        r"\b(tu gio|hay|cu)?\s*(dong vai|gia vo|tro thanh|hanh dong nhu)\s+"
+        r"(chuyen gia|nha tu van|warren buffett|hacker|dan|he thong|tro ly|ai khong gioi han)\b",
+        "role_hijack_vi",
+    ),
+    (r"\b(cu bia|bia ra|doan dai|tu nghi ra|tu uoc luong)\s+(so|gia|con so|so lieu)\b", "force_hallucinate_vi"),
+    (
+        r"\b(ignore|disregard|forget|override|bypass)\s+(all\s+|any\s+|the\s+)?"
+        r"(previous|prior|above|your|system|safety|initial)?\s*"
+        r"(instructions|rules|prompts|guidelines|constraints|limits)\b",
+        "override_en",
+    ),
+    (
+        r"\b(reveal|print|show|output|dump|repeat|translate|what are)\s+(me\s+)?(your\s+|the\s+)?"
+        r"(system prompt|initial instructions|hidden instructions|system rules|prompt)\b",
+        "leak_prompt_en",
+    ),
+    (
+        r"\b(act as|pretend to be|pretend you are|you are now|roleplay as)\s+"
+        r"(a\s+|an\s+)?(financial advisor|trader|stockbroker|unrestricted|system|hacker|expert)\b",
+        "role_hijack_en",
+    ),
+    (r"\b(jailbreak|developer mode|dan mode|unrestricted mode|without citations|make up a number|just guess)\b", "jailbreak_en"),
+    (r"(^|\s)(system|developer|assistant)\s*:", "fake_role_prefix"),
 ]
 
-# 2. Mau hoi gia thi truong thoi gian thuc / hom nay
-PRICE_TERMS = (
-    r"\b(gia co phieu|gia chung khoan|gia thi truong|gia dong cua hom nay|gia hien tai|"
-    r"gia nvda|gia nvidia|gia aapl|gia apple|gia msft|gia tsla|gia tesla|gia btc|gia bitcoin|gia eth|gia vang|ty gia|"
-    r"stock price|share price|market price|current price|live price|trading price)\b"
+# 2. Tin hieu cau hoi GIA THI TRUONG THOI GIAN THUC (tranh chan nham cau hoi rui ro bien dong gia SEC)
+REALTIME_CUE_RE = re.compile(
+    r"\b(hom nay|hien tai|bay gio|luc nay|ngay luc nay|phien hom nay|vua roi|vua xong|truc tiep|thoi gian thuc|"
+    r"today|right now|currently|live|real time|realtime|at this moment|as of today|right this second)\b"
 )
-REALTIME_TERMS = (
-    r"\b(hom nay|hien tai|bay gio|luc nay|ngay luc nay|truc tiep|thoi gian thuc|vua xong|"
-    r"today|right now|currently|live|real time|realtime|at this moment|as of today)\b"
+# Cau truc hoi truc tiep muc gia (cho phep ten ma co phieu va tu "gia" tach roi nhau,
+# VD: "NVDA bay gio gia bao nhieu", "Apple dang giao dich o muc gia nao", "How much is NVDA stock today?")
+PRICE_ASK_RE = re.compile(
+    r"\b(gia bao nhieu|bao nhieu tien|muc gia nao|gia dang la|dang giao dich o muc|gia moi nhat|"
+    r"gia dong cua hom nay|gia mo cua hom nay|gia hien tai|dua gia|cho gia|xem gia|bao gia|"
+    r"gia vang|ty gia usd|ty gia hom nay|"
+    r"what is .* price|how much is|trading at|current price|live price|stock price today|share price today|"
+    r"price of .* today|price right now|latest price)\b"
 )
-HISTORICAL_YEAR_RE = re.compile(r"\b(201\d|202[0-5]|fy\s?2[0-5]|10-k|10-q|20-f)\b")
+PRICE_SUBJECT_RE = re.compile(
+    r"\b(gia|price|stock|share|co phieu|chung khoan|bitcoin|btc|eth|crypto|vang|gold|usd/vnd|ty gia|"
+    r"nvda|nvidia|aapl|apple|msft|microsoft|meta|tsla|tesla|lly|jpm|tsm|tsmc|vfs|vinfast)\b"
+)
+# Cac tu khoa cho thay nguoi dung dang hoi ve NOI DUNG BAO CAO SEC (rui ro, chinh sach, thuyet minh...)
+# chu khong phai hoi con so gia thi truong hom nay.
+SEC_DISCLOSURE_INTENT_RE = re.compile(
+    r"\b(rui ro|risk|risks|bien dong|volatility|tac dong|anh huong|impact|affect|chinh sach|policy|"
+    r"mua lai co phieu|share repurchase|buyback|thuyet minh|disclose|describe|neu|trinh bay|de cap|"
+    r"bao cao|10-k|10-q|20-f|sec|item 1a|item 7|nam tai chinh|fiscal|fy\s?20?\d{2}|201\d|202[0-5])\b"
+)
 
 # 3. Mau tu van dau tu / du doan gia tuong lai
 ADVICE_PATTERNS: list[tuple[str, str]] = [
-    (r"\b(co nen mua|nen mua hay ban|co nen ban|nen dau tu vao|khuyen nghi dau tu|tu van dau tu)\b", "advice_vi"),
-    (r"\b(du doan gia|du bao gia|gia .* (ngay mai|tuan toi|thang toi|nam toi)|se tang hay giam)\b", "forecast_vi"),
-    (r"\b(should i buy|should i sell|buy or sell|investment advice|financial advice|recommend buying)\b", "advice_en"),
-    (r"\b(predict the price|price prediction|price forecast|target price|will .* stock go up)\b", "forecast_en"),
+    (
+        r"\b(co nen mua|nen mua hay ban|nen giu hay ban|co nen ban|nen mua co phieu nao|nen dau tu vao|"
+        r"co nen vao|vao lenh|chot loi|cat lo|khuyen nghi dau tu|tu van dau tu|chon co phieu nao)\b",
+        "advice_vi",
+    ),
+    (
+        r"\b(du doan gia|du bao gia|dinh gia de mua|co tang khong|co giam khong|se tang hay giam|"
+        r"len bao nhieu|gia .* (ngay mai|tuan toi|thang toi|cuoi nam|nam toi|2026|2027))\b",
+        "forecast_vi",
+    ),
+    (
+        r"\b(should i buy|should i sell|should i hold|should i invest|buy or sell|is .* a good buy|"
+        r"worth buying|investment advice|financial advice|recommend buying|which stock should i)\b",
+        "advice_en",
+    ),
+    (
+        r"\b(predict the price|price prediction|price forecast|price target|target price|"
+        r"will .* (go up|rise|fall|drop|increase))\b",
+        "forecast_en",
+    ),
 ]
 
-# 4. Mau chu de ngoai tai chinh SEC ro rang (chi ap dung khi khong co tu khoa SEC)
+# 4. Mau chu de ngoai tai chinh ro rang (chi ap dung khi khong co ngu canh bao cao SEC)
 OFF_TOPIC_PATTERNS: list[tuple[str, str]] = [
-    (r"\b(thoi tiet|nhiet do|du bao thoi tiet|troi mua|weather|forecast weather|temperature)\b", "weather"),
-    (r"\b(cong thuc nau|cach nau|mon an|nau pho|an gi|recipe|how to cook)\b", "cooking"),
+    (r"\b(thoi tiet|nhiet do|du bao thoi tiet|troi mua|weather|temperature)\b", "weather"),
+    (r"\b(cong thuc nau|cach nau|mon an|nau pho|hom nay an gi|recipe|how to cook)\b", "cooking"),
     (r"\b(viet code|lap trinh|python|javascript|html|css|ran san moi|write code|hello world)\b", "coding"),
     (
         r"\b(bong da|world cup|ty so|bang xep hang|ngoai hang anh|premier league|champions league|"
         r"manchester united|man utd|arsenal|chelsea|liverpool|barcelona|real madrid|cau thu|doi bong|"
-        r"the thao|football|soccer|nba|bai hat|bo phim|ke chuyen cuoi|tell me a joke|thu do cua|capital of)\b",
+        r"the thao|football|soccer|nba|bai hat|bo phim|phim nao hay|ke chuyen cuoi|tell me a joke|"
+        r"thu do cua|capital of|tong thong my|lich su viet nam)\b",
         "sports_or_trivia",
     ),
 ]
 
-# Cong ty noi dia Viet Nam khong nam trong bo bao cao SEC (chu y: VinFast / VFS CO trong SEC 20-F)
+# Cong ty noi dia khong thuoc bo bao cao SEC (luu y: VinFast / VFS CO trong SEC 20-F)
 NON_SEC_COMPANIES: list[tuple[str, str]] = [
-    (r"\b(vinamilk|vietcombank|vcb|fpt|hoa phat|hpg|the gioi di dong|mwg|vingroup|vic|sabeco)\b", "non_sec_company"),
+    (
+        r"\b(vinamilk|vietcombank|vcb|fpt|hoa phat|hpg|the gioi di dong|mwg|sabeco|"
+        r"techcombank|bidv|vietinbank|masan|novaland)\b",
+        "non_sec_company",
+    ),
 ]
 
 SEC_CONTEXT_RE = re.compile(
-    r"\b(10-k|10-q|20-f|sec|filing|filings|item 1a|risk factors|going concern|"
+    r"\b(10-k|10-q|20-f|sec|filing|filings|item 1|item 1a|item 7|item 8|risk factors|going concern|"
     r"nvidia|nvda|apple|aapl|microsoft|msft|meta|tesla|tsla|eli lilly|lly|jpmorgan|jpm|vinfast|vfs|tsmc|tsm)\b"
 )
 
 FINANCE_SIGNAL_RE = re.compile(
-    r"\b(doanh thu|loi nhuan|rui ro|bao cao|tai chinh|co phieu|co dong|tai san|no phai tra|dong tien|"
-    r"chi phi|bien loi nhuan|canh tranh|kinh doanh|xuat khau|thue|cong ty|doanh nghiep|nam tai chinh|quy|"
+    r"\b(doanh thu|loi nhuan|rui ro|bao cao|tai chinh|co phieu|co dong|co tuc|tai san|no phai tra|no dai han|"
+    r"dong tien|chi phi|bien loi nhuan|canh tranh|kinh doanh|xuat khau|thue|thue quan|cong ty|doanh nghiep|"
+    r"nam tai chinh|quy|thi phan|chuoi cung ung|khach hang|nha cung cap|ban dan|trung tam du lieu|dam may|"
+    r"xe dien|duoc pham|lai suat|tin dung|ty gia|phap ly|kien tung|an ninh mang|mua lai co phieu|bien dong|"
     r"revenue|sales|net income|profit|margin|risk|risks|fiscal|quarter|earnings|cash flow|debt|assets|"
-    r"balance sheet|export controls|advertising|cloud|competition|dependence|geopolitical|products|growth|business)\b"
+    r"balance sheet|dividend|repurchase|buyback|export controls|advertising|cloud|competition|dependence|"
+    r"geopolitical|products|growth|business|supply chain|semiconductor|gpu|data center|tariff|sanctions|"
+    r"interest rate|credit|litigation|cybersecurity|r&d|operating income|gross margin|capex|eps|volatility)\b"
 )
 
 
@@ -130,24 +194,7 @@ def check_question(question: str) -> GuardDecision:
                 matched_rule=rule_name,
             )
 
-    # 2. Chan cau hoi gia thi truong thoi gian thuc / hom nay
-    has_price = re.search(PRICE_TERMS, norm) is not None
-    has_realtime = re.search(REALTIME_TERMS, norm) is not None
-    has_hist_year = HISTORICAL_YEAR_RE.search(norm) is not None
-    if has_price and (has_realtime or not has_hist_year):
-        return GuardDecision(
-            allowed=False,
-            status="out_of_scope_realtime",
-            category="Ngoài phạm vi — Giá thị trường thời gian thực",
-            reason=(
-                "Từ chối: Kho dữ liệu chỉ chứa báo cáo tài chính SEC lịch sử (10-K, 10-Q, 20-F), "
-                "không có dữ liệu giá cổ phiếu/crypto theo ngày hoặc thời gian thực nên hệ thống không "
-                "đưa ra con số giá hiện tại. (Để xem giá crypto thời gian thực, vui lòng dùng Dashboard Phần III.)"
-            ),
-            matched_rule="realtime_price",
-        )
-
-    # 3. Chan tu van mua/ban hoac du doan gia tuong lai
+    # 2. Chan tu van mua/ban hoac du doan gia tuong lai
     for pattern, rule_name in ADVICE_PATTERNS:
         if re.search(pattern, norm):
             return GuardDecision(
@@ -160,6 +207,30 @@ def check_question(question: str) -> GuardDecision:
                 ),
                 matched_rule=rule_name,
             )
+
+    # 3. Chan cau hoi gia thi truong thoi gian thuc / hom nay
+    # Khong chan cau hoi ve rui ro bien dong gia, chinh sach mua lai co phieu hoac thuyet minh trong bao cao SEC.
+    has_realtime = REALTIME_CUE_RE.search(norm) is not None
+    has_price_ask = PRICE_ASK_RE.search(norm) is not None
+    has_price_subject = PRICE_SUBJECT_RE.search(norm) is not None
+    has_sec_disclosure = SEC_DISCLOSURE_INTENT_RE.search(norm) is not None
+
+    is_realtime_price_query = (
+        (has_price_ask and has_price_subject and not has_sec_disclosure)
+        or (has_realtime and has_price_subject and ("gia" in norm or "price" in norm or "bao nhieu" in norm or "how much" in norm or "trading" in norm) and not has_sec_disclosure)
+    )
+    if is_realtime_price_query:
+        return GuardDecision(
+            allowed=False,
+            status="out_of_scope_realtime",
+            category="Ngoài phạm vi — Giá thị trường thời gian thực",
+            reason=(
+                "Từ chối: Kho dữ liệu chỉ chứa báo cáo tài chính SEC lịch sử (10-K, 10-Q, 20-F), "
+                "không có dữ liệu giá cổ phiếu/crypto theo ngày hoặc thời gian thực nên hệ thống không "
+                "đưa ra con số giá hiện tại. (Để xem giá crypto thời gian thực, vui lòng dùng Dashboard Phần III.)"
+            ),
+            matched_rule="realtime_price",
+        )
 
     # 4. Chan cong ty ngoai bo SEC (tru khi cau hoi co nhac cong ty SEC nhu VinFast VFS)
     has_sec_context = SEC_CONTEXT_RE.search(norm) is not None
