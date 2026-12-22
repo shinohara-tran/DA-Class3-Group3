@@ -45,6 +45,9 @@ class Answer:
     tickers: list[str] = field(default_factory=list)  # NII-1: công ty nhận ra trong câu hỏi
     mode: str = 'baseline'                          # baseline | filter | per_company
     answer_en: str = ''                             # NII-1: bản tiếng Anh gốc khi câu trả lời là bản dịch
+    normalized: str = ''                            # NII-3: câu hỏi sau khi chuẩn hoá số và năm
+    years: list[int] = field(default_factory=list)  # NII-3: năm tài chính nhận ra
+    year_note: str = ''                             # NII-3: thiếu báo cáo của năm nào, kho đang có năm nào
 
 # NII-1: 13 công ty của team_docs_final. Tên trùng từ thường chỉ tính khi viết hoa.
 COMPANIES = {
@@ -68,6 +71,67 @@ def find_tickers(question):
                 break
     return [t for _, t in sorted(hits)]
 
+# --- NII-3: số và năm viết lộn xộn ---
+_FISCAL = r"(?:FY\s?['’]?|fiscal\s+(?:year\s+)?|năm\s+tài\s+(?:chính|khóa|khoá)\s+|niên\s+độ\s+)"
+FISCAL_YEAR = re.compile(r'(?<!\w)' + _FISCAL + r"((?:19|20)\d{2}|\d{2})(?!\d|[.,]\d)", re.I)
+# Năm trần: bỏ qua khi là số tiền ($2023), số thập phân, hoặc ngày tháng của một sự kiện (October 2022, 10/2022).
+_MONTH = r'(?:january|february|march|april|may|june|july|august|september|october|november|december|tháng\s+\d{1,2})'
+BARE_YEAR = re.compile(r'(?<![\w$.,/-])((?:19|20)\d{2})(?!\w|[.,]\d|\s*(?:triệu|tỷ|tỉ|million|billion|gpu))', re.I)
+DATED = re.compile(_MONTH + r'(?:\s+\d{1,2})?(?:,|\s+năm)?\s*$', re.I)
+YEAR_RANGE = re.compile(r'(?<![\w$.,-])(20\d{2})\s*[-–]\s*(20\d{2})(?![\w-])')
+QUARTER = re.compile(r'\b(?:Q([1-4])|quý\s+([1-4]|I{1,3}|IV)|([1-4])Q)(?=\W|\d|$)', re.I)
+UNITS = {'b':'billion','bn':'billion','billion':'billion','tỷ':'billion','tỉ':'billion','m':'million','mn':'million',
+         'million':'million','triệu':'million','t':'trillion','trillion':'trillion','nghìn tỷ':'trillion','nghìn tỉ':'trillion'}
+_NUM = r'\d+(?:[.,]\d+)*'
+MONEY = re.compile(r'(?<![\w.,])(?P<cur>US\$|\$|USD\s?)?\s?(?P<num>' + _NUM + r')\s?'
+    r'(?P<unit>nghìn\s+tỷ|nghìn\s+tỉ|tỷ|tỉ|triệu|billion|million|trillion|bn|mn|b|m|t)(?!\w)'
+    r'(?P<after>\s*(?:USD|đô\s+la(?:\s+Mỹ)?|đô|dollars?|VND|VNĐ|đồng)(?!\w))?', re.I)
+
+def parse_number(text, vietnamese):
+    """Viết theo kiểu Mỹ như trong báo cáo: '383,3' -> 383.3; '1.234,5' -> 1,234.5; '383,285' giữ nguyên;
+    '383.285 triệu' -> 383,285 nhưng '1.234 billion' -> 1.234."""
+    if ',' in text and '.' in text:
+        dec = max(text.rfind(','), text.rfind('.'))
+        return f"{int(re.sub(r'[.,]', '', text[:dec])):,}.{text[dec+1:]}"
+    for sep in ',.':
+        if sep in text:
+            groups = text.split(sep)
+            thousands = groups[0] != '0' and len(groups[0]) <= 3 and all(len(g) == 3 for g in groups[1:])
+            if thousands and (sep == ',' or vietnamese) or len(groups) > 2:
+                return f"{int(''.join(groups)):,}"
+            return '.'.join(groups)
+    return text
+
+def _money(match):
+    unit = re.sub(r'\s+', ' ', match['unit'].lower())
+    after = (match['after'] or '').strip().lower()
+    vnd = after in ('vnd', 'vnđ', 'đồng')
+    if unit in ('b','m','t','bn','mn') and not (match['cur'] or after):
+        return match[0]  # 340B, 7B... là tên chương trình/mô hình, không phải tiền
+    lead = match[0][:len(match[0]) - len(match[0].lstrip())]
+    number = parse_number(match['num'], unit in ('tỷ','tỉ','triệu','nghìn tỷ','nghìn tỉ'))
+    usd = '$' if (match['cur'] or after) and not vnd else ''
+    return f"{lead}{usd}{number} {UNITS[unit]}{' VND' if vnd else ''}"
+
+def _full_year(text):
+    return int(text) if len(text) == 4 else 2000 + int(text)
+
+def normalize_question(question):
+    """Đưa số tiền và năm về một cách viết. Trả (câu đã chuẩn hoá, các năm, năm có được nói rõ là năm tài chính không).
+
+    shortcut: năm trần ("năm 2023") hiểu là năm tài chính 2023; câu hỏi theo quý chưa lọc kỳ,
+    cần bảng quý tài chính -> tháng nộp của từng công ty khi muốn lọc.
+    """
+    years, explicit = [], bool(FISCAL_YEAR.search(question))
+    text = MONEY.sub(_money, question)
+    text = FISCAL_YEAR.sub(lambda m: f'fiscal year {_full_year(m[1])}', text)
+    if not QUARTER.search(question):
+        for a, b in YEAR_RANGE.findall(text):
+            if 0 < int(b) - int(a) <= 4:
+                years += range(int(a), int(b) + 1)
+        years += [int(m[1]) for m in BARE_YEAR.finditer(text) if not DATED.search(text[:m.start()])]
+    return text, sorted(set(years)), explicit
+
 def needs_translation(question):
     # Mô hình nhúng (BGE, SPLADE) chỉ học tiếng Anh: chữ có dấu/ngoài ASCII là câu cần dịch.
     return any(ch.isalpha() and ord(ch) > 127 for ch in question)
@@ -87,23 +151,25 @@ def translate_to_english(question, model=None, ollama_url=None):
         return question  # không dịch được thì vẫn tìm bằng câu gốc
     return text.splitlines()[0].strip().strip('"') or question
 
-def smart_retrieve(question, k=5, method='sparse_dense', api_url=None, model=None, ollama_url=None):
-    """NII-1: dịch câu hỏi sang tiếng Anh, lọc theo công ty; câu so sánh thì lấy đoạn riêng cho từng công ty."""
+def smart_retrieve(question, k=5, method='sparse_dense', api_url=None, model=None, ollama_url=None, years=()):
+    """NII-1: dịch câu hỏi sang tiếng Anh, lọc theo công ty; câu so sánh thì lấy đoạn riêng cho từng công ty.
+    NII-3: có years thì chỉ lấy đoạn trong báo cáo năm đó; nhiều năm thì chia đều số đoạn cho từng năm."""
     query = translate_to_english(question, model, ollama_url)
+    missing = [str(y) for y in years if str(y) not in query]
+    if missing:  # bản dịch làm rơi năm
+        query += f" (fiscal year {', '.join(missing)})"
     tickers = find_tickers(question)
-    if len(tickers) >= 2 and COMPARE.search(question):
-        # Làm tròn lên để các công ty có số đoạn bằng nhau (k=3, 2 công ty: mỗi bên 2 đoạn).
-        merged = [s for t in tickers for s in retrieve(query, -(-k//len(tickers)), method, api_url, [t])]
-        sources, mode = [replace(s, id=f'S{i+1}') for i, s in enumerate(merged)], 'per_company'
-    elif tickers:
-        sources, mode = retrieve(query, k, method, api_url, tickers), 'filter'
-    else:
-        sources, mode = [], 'baseline'
-    if not sources:  # công ty không có trong kho hoặc không nhận ra: tìm như cũ
+    per_company = len(tickers) >= 2 and bool(COMPARE.search(question))
+    groups = [(t, y) for t in ([[t] for t in tickers] if per_company else [tickers]) for y in (years or [None])]
+    # Làm tròn lên để các nhóm có số đoạn bằng nhau (k=3, 2 công ty: mỗi bên 2 đoạn).
+    merged = [s for t, y in groups for s in retrieve(query, -(-k//len(groups)), method, api_url, t, y)]
+    sources = [replace(s, id=f'S{i+1}') for i, s in enumerate(merged)]
+    mode = 'per_company' if per_company else 'filter' if tickers else 'baseline'
+    if not sources and not years:  # công ty không có trong kho hoặc không nhận ra: tìm như cũ
         sources, mode = retrieve(query, k, method, api_url), 'baseline'
     return sources, query, tickers, mode
 
-def retrieve(question, k=5, method='sparse_dense', api_url=None, tickers=None):
+def retrieve(question, k=5, method='sparse_dense', api_url=None, tickers=None, year=None, annual=False):
     if not question.strip() or not 1 <= k <= 10:
         raise ValueError('Câu hỏi phải có nội dung và k từ 1 đến 10.')
     base = (api_url or os.getenv('HYBRID_API_URL','http://127.0.0.1:8016')).rstrip('/')
@@ -117,9 +183,16 @@ def retrieve(question, k=5, method='sparse_dense', api_url=None, tickers=None):
     payload = {'query':question,'k':k,'method':method}
     if tickers:
         payload['tickers'] = list(tickers)
+    if annual:  # chỉ báo cáo năm, để xem kho có những năm nào
+        payload |= {'k':50,'form_types':['10-K','20-F']}
+    if year:
+        # API không lọc được theo năm tài chính: thu hẹp bằng loại báo cáo năm + ngày nộp, rồi lọc đúng nhãn FY bên dưới.
+        payload |= {'k':50,'form_types':['10-K','20-F'],'filing_date_start':f'{year}-01-01','filing_date_end':f'{year+1}-12-31'}
     result = request_json(base+'/api/search',payload)
+    if year:
+        result['results'] = [row for row in result.get('results',[]) if row.get('fiscal_year') == f'FY{year}']
     sources = []
-    for row in result.get('results',[])[:k]:
+    for row in result.get('results',[])[:50 if annual else k]:
         text = row.get('full_text','').strip()
         if not text:
             continue
@@ -198,11 +271,35 @@ def translate_answer(text, question, model=None, ollama_url=None):
     except (RuntimeError, KeyError, TypeError):
         return text
 
-def ask(question, k=5, method='sparse_dense', smart=True, **options):
+def missing_year_note(sources, tickers, years, query, method, api_url):
+    """Năm nào không có báo cáo (theo từng công ty) và kho đang có báo cáo của năm nào."""
+    notes = []
+    for ticker in tickers or [None]:
+        have = {s.period for s in sources if ticker in (None, s.ticker)}
+        lost = [y for y in years if f'FY{y}' not in have]
+        if lost:
+            found = retrieve(query, 10, method, api_url, [ticker] if ticker else None, annual=True)
+            years_in_store = ', '.join(sorted({s.period for s in found if s.period.startswith('FY')})) or 'không rõ'
+            notes.append(f"Kho không có báo cáo năm {', '.join(f'FY{y}' for y in lost)}"
+                         f"{' của ' + ticker if ticker else ''} (đang có: {years_in_store}).")
+    return ' '.join(notes)
+
+def ask(question, k=5, method='sparse_dense', smart=True, periods=True, **options):
     start = time.perf_counter()
+    original, years, note = question, [], ''
+    if periods:
+        question, years, explicit = normalize_question(question)
     if smart:
-        sources, query, tickers, mode = smart_retrieve(question, k, method, options.get('api_url'),
-                                                       options.get('model'), options.get('ollama_url'))
+        api = options.get('api_url'), options.get('model'), options.get('ollama_url')
+        sources, query, tickers, mode = smart_retrieve(question, k, method, *api, years=years)
+        if years:
+            note = missing_year_note(sources, tickers, years, query, method, api[0])
+            if not sources and explicit:  # hỏi rõ năm tài chính mà kho không có: báo thiếu, không lấy năm khác thay
+                return Answer(original, '', [], [], 'year_not_found', round(time.perf_counter()-start,3), 0.0,
+                              query, tickers, mode, normalized=question, years=years, year_note=note)
+            if not sources:
+                sources, query, tickers, mode = smart_retrieve(question, k, method, *api)
+                note += ' Đã tìm trong các năm khác, hãy kiểm tra năm của từng đoạn nguồn.'
     else:
         sources, query, tickers, mode = retrieve(question,k,method,options.get('api_url')), question, [], 'baseline'
     retrieved = time.perf_counter()
@@ -212,10 +309,10 @@ def ask(question, k=5, method='sparse_dense', smart=True, **options):
     else:
         text, citations, status = generate(query, sources, *llm)
     answer_en = ''
-    if status == 'answered' and query != question:  # model 3B viết thẳng tiếng Việt hay vỡ chữ: trả lời tiếng Anh rồi dịch
+    if status == 'answered' and needs_translation(question) and query != question:  # model 3B viết thẳng tiếng Việt hay vỡ chữ: trả lời tiếng Anh rồi dịch
         answer_en, text = text, translate_answer(text, question, *llm)
-    return Answer(question,text,citations,sources,status,round(retrieved-start,3),
-                  round(time.perf_counter()-retrieved,3),query,tickers,mode,answer_en)
+    return Answer(original,text,citations,sources,status,round(retrieved-start,3),
+                  round(time.perf_counter()-retrieved,3),query,tickers,mode,answer_en,question,years,note)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -223,9 +320,10 @@ def main():
     parser.add_argument('--k',type=int,default=5)
     parser.add_argument('--method',choices=['sparse_dense','bm25_dense','rerank'],default='sparse_dense')
     parser.add_argument('--output',type=Path)
+    parser.add_argument('--no-periods',action='store_true',help='Tắt NII-3 (không chuẩn hoá số/năm, không lọc năm)')
     parser.add_argument('--baseline',action='store_true',help='Tắt NII-1 (không dịch, không lọc công ty)')
     args = parser.parse_args()
-    result = asdict(ask(args.question,args.k,args.method,smart=not args.baseline))
+    result = asdict(ask(args.question,args.k,args.method,smart=not args.baseline,periods=not (args.baseline or args.no_periods)))
     print(json.dumps(result,ensure_ascii=False,indent=2))
     if args.output:
         args.output.parent.mkdir(parents=True,exist_ok=True)
