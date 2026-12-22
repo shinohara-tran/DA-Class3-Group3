@@ -88,10 +88,23 @@ class LiveBars:
                 # A read-only independent consumer: no shared group or committed offsets.
                 consumer=KafkaConsumer(*self.topics,bootstrap_servers=brokers.split(','),
                     group_id=None,enable_auto_commit=False,auto_offset_reset='earliest',
-                    api_version_auto_timeout_ms=5000,request_timeout_ms=30000)
-                self.error=''
+                    api_version_auto_timeout_ms=5000,request_timeout_ms=15000)
+                import time
+                last_ok=time.monotonic()
                 while not self.stop.is_set():
-                    for messages in consumer.poll(timeout_ms=500,max_records=500).values():
+                    batch=consumer.poll(timeout_ms=500,max_records=500)
+                    if batch:
+                        last_ok=time.monotonic()
+                        self.error=''
+                    elif time.monotonic()-last_ok>10:
+                        # A quiet topic is normal. Probe broker offsets before reconnecting.
+                        assigned=consumer.assignment()
+                        if not assigned:
+                            raise ConnectionError('Chưa nhận phân vùng')
+                        consumer.end_offsets(assigned)
+                        last_ok=time.monotonic()
+                        self.error=''
+                    for messages in batch.values():
                         for message in messages:
                             try:
                                 value=json.loads(message.value)
@@ -161,13 +174,8 @@ class SignalStore:
 
 
 def sentiment_points(news, rows):
-    # Map publication time onto the chart's equally spaced, sparse candles.
-    from bisect import bisect_right
-    starts = [timestamp(row['window_start']) for row in rows]
-    end = timestamp(rows[-1]['window_end'])
+    start=timestamp(rows[0]['window_start'])
+    end=timestamp(rows[-1]['window_end'])
     for item in reversed(news):
-        at = item['at']
-        if starts[0] <= at < end:
-            i = bisect_right(starts,at)-1
-            right = starts[i+1] if i+1<len(starts) else end
-            yield i+(at-starts[i])/(right-starts[i]), item
+        if start <= item['at'] < end:
+            yield item['at'],item
