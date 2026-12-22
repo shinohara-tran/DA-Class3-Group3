@@ -44,6 +44,7 @@ class Answer:
     search_query: str = ''                          # NII-1: câu đã dịch dùng để truy xuất
     tickers: list[str] = field(default_factory=list)  # NII-1: công ty nhận ra trong câu hỏi
     mode: str = 'baseline'                          # baseline | filter | per_company
+    answer_en: str = ''                             # NII-1: bản tiếng Anh gốc khi câu trả lời là bản dịch
 
 # NII-1: 13 công ty của team_docs_final. Tên trùng từ thường chỉ tính khi viết hoa.
 COMPANIES = {
@@ -90,10 +91,9 @@ def smart_retrieve(question, k=5, method='sparse_dense', api_url=None, model=Non
     """NII-1: dịch câu hỏi sang tiếng Anh, lọc theo công ty; câu so sánh thì lấy đoạn riêng cho từng công ty."""
     query = translate_to_english(question, model, ollama_url)
     tickers = find_tickers(question)
-    if len(tickers) >= 2 and COMPARE.search(question) and k >= len(tickers):
-        groups = [retrieve(query, k//len(tickers) + (i < k % len(tickers)), method, api_url, [t])
-                  for i, t in enumerate(tickers)]
-        merged = [s for row in zip(*[g + [None]*k for g in groups]) for s in row if s][:k]
+    if len(tickers) >= 2 and COMPARE.search(question):
+        # Làm tròn lên để các công ty có số đoạn bằng nhau (k=3, 2 công ty: mỗi bên 2 đoạn).
+        merged = [s for t in tickers for s in retrieve(query, -(-k//len(tickers)), method, api_url, [t])]
         sources, mode = [replace(s, id=f'S{i+1}') for i, s in enumerate(merged)], 'per_company'
     elif tickers:
         sources, mode = retrieve(query, k, method, api_url, tickers), 'filter'
@@ -166,6 +166,38 @@ def generate(question, sources, model=None, ollama_url=None):
     except (KeyError, TypeError, ValueError):
         return '', [], 'invalid_response'
 
+def generate_per_company(query, sources, tickers, model=None, ollama_url=None):
+    """NII-1: hỏi model từng công ty với đúng đoạn của công ty đó, để không mượn ý của công ty kia."""
+    parts, citations = [], []
+    for ticker in tickers:
+        own = [s for s in sources if s.ticker == ticker]
+        name = f'{own[0].company} ({ticker})' if own else ticker
+        text, cited, status = generate(
+            f'Topic: {query}\nTask: state only what {name} says about this topic, using its own sources. '
+            'Do not compare and do not mention other companies; they are handled separately.', own, model, ollama_url)
+        parts.append(f'**{name}:** ' + (text if status == 'answered' else 'Chưa đủ bằng chứng trong các đoạn tìm được.'))
+        citations += cited
+    if not citations:
+        return '', [], 'insufficient_evidence'
+    return '\n\n'.join(parts), citations, 'answered'
+
+def translate_answer(text, question, model=None, ollama_url=None):
+    """Dịch câu trả lời tiếng Anh sang ngôn ngữ của câu hỏi; lỗi thì giữ bản tiếng Anh."""
+    base = (ollama_url or os.getenv('OLLAMA_URL','http://127.0.0.1:11434')).rstrip('/')
+    payload = {'model': model or os.getenv('OLLAMA_MODEL','qwen2.5:3b'), 'stream': False,
+        'messages': [{'role':'system','content':'Translate the TEXT into the language of the QUESTION. '
+            'Keep company names, tickers, numbers, years, units and ** markers exactly. Add nothing. '
+            'For Vietnamese use: open source software = phần mềm mã nguồn mở, cloud = điện toán đám mây, '
+            'operating margin = biên lợi nhuận hoạt động. Output only the translation.'},
+            {'role':'user','content':f'QUESTION:\n{question}\n\nTEXT:\n{text}'}],
+        'options': {'temperature':0,'num_ctx':8192,'num_predict':1024}}
+    try:
+        result = request_json(base+'/api/chat', payload, timeout=600)
+        done = result.get('done') is True and result.get('done_reason') != 'length'
+        return (result['message']['content'].strip() if done else '') or text
+    except (RuntimeError, KeyError, TypeError):
+        return text
+
 def ask(question, k=5, method='sparse_dense', smart=True, **options):
     start = time.perf_counter()
     if smart:
@@ -174,9 +206,16 @@ def ask(question, k=5, method='sparse_dense', smart=True, **options):
     else:
         sources, query, tickers, mode = retrieve(question,k,method,options.get('api_url')), question, [], 'baseline'
     retrieved = time.perf_counter()
-    text, citations, status = generate(question,sources,options.get('model'),options.get('ollama_url'))
+    llm = options.get('model'), options.get('ollama_url')
+    if mode == 'per_company':
+        text, citations, status = generate_per_company(query, sources, tickers, *llm)
+    else:
+        text, citations, status = generate(query, sources, *llm)
+    answer_en = ''
+    if status == 'answered' and query != question:  # model 3B viết thẳng tiếng Việt hay vỡ chữ: trả lời tiếng Anh rồi dịch
+        answer_en, text = text, translate_answer(text, question, *llm)
     return Answer(question,text,citations,sources,status,round(retrieved-start,3),
-                  round(time.perf_counter()-retrieved,3),query,tickers,mode)
+                  round(time.perf_counter()-retrieved,3),query,tickers,mode,answer_en)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

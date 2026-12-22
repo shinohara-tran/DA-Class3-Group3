@@ -35,6 +35,9 @@ if 'answer' in st.session_state:
     st.caption(' · '.join(notes))
     if result.status == 'answered':
         st.write(result.answer)
+        if result.answer_en:
+            with st.expander('Bản tiếng Anh gốc (để đối chiếu bản dịch)'):
+                st.write(result.answer_en)
         st.write('Nguồn được model viện dẫn: '+' '.join(f'[{s}]' for s in result.citations))
     else:
         messages = {'insufficient_evidence':'Chưa đủ bằng chứng để trả lời.',
