@@ -5,6 +5,8 @@ import threading
 
 SYMBOLS = ('BTC/USD','ETH/USD','SOL/USD','LTC/USD','DOGE/USD')
 WINDOWS = {'1s':1,'5s':5,'1m':60}
+# NIII-4: tin crypto chi vai tin/ngay; 300 nen 1m (5 gio) gan nhu khong trung tin nao. Nen 1m giu 24 gio.
+KEEP = {'1s':300,'5s':720,'1m':1440}
 
 def timestamp(value):
     date = datetime.fromisoformat(value.replace('Z','+00:00'))
@@ -38,8 +40,8 @@ def validate_bar(data):
     return bar
 
 class BarStore:
-    def __init__(self,limit=300):
-        self.limit=limit
+    def __init__(self,limits=None):
+        self.limits=dict(KEEP if limits is None else limits)
         self.bars={}
         self.lock=threading.Lock()
         self.rejected=0
@@ -57,7 +59,7 @@ class BarStore:
         with self.lock:
             bucket=self.bars.setdefault(key,{})
             bucket[instant]=bar
-            for old in sorted(bucket)[:-self.limit]: del bucket[old]
+            for old in sorted(bucket)[:-self.limits[bar['window']]]: del bucket[old]
             self.received+=1
         return True
 

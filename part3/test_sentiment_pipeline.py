@@ -100,3 +100,27 @@ def test_read_labels_accepts_excel_semicolon(tmp_path):
     f = tmp_path / "l.csv"
     f.write_text('news_id;symbols;title;label\n1;BTC/USD;"Bitcoin; up";Positive \n', encoding="utf-8-sig")
     assert cmp.read_labels(f)[0]["label"] == "positive"
+
+
+def test_niii4_doge_by_context_and_non_english_dropped():
+    m = lambda t: (npd.to_news_raw({"id": 1, "headline": t, "symbols": []}) or {}).get("symbols")
+    assert m("DOGE Price Surges 12% As Meme Coin Traders Pile In") == ["DOGE/USD"]
+    assert m("Musk's DOGE cuts federal jobs") is None
+    assert m("DOGE Layoffs Hit Federal Agencies, Crypto Markets Shrug") is None  # mo ho -> bo
+    assert m("Bitcoin vượt mốc 100.000 USD lần đầu tiên") is None
+
+
+def test_niii4_label_set_all_correct():
+    import eval_news_filter as ev
+    s = ev.main()
+    assert s["moi"] == len(list(ev.csv.DictReader(ev.CASES.open(encoding="utf-8"))))
+
+
+def test_niii4_sink_drops_same_title_within_24h(tmp_path):
+    sink = npd.Sink(tmp_path / "n.jsonl", None)
+    msg = lambda i, t, at: {"news_id": str(i), "title": t, "published_at": at}
+    assert sink.put(msg(1, "Bitcoin Tops $100K", "2026-12-01T00:00:00Z"))
+    assert not sink.put(msg(2, "Bitcoin tops $100K!", "2026-12-01T05:00:00Z"))
+    assert sink.put(msg(3, "Bitcoin Tops $100K", "2026-12-03T00:00:00Z"))
+    sink.close()
+    assert sink.duplicates == 1 and npd.Sink(tmp_path / "n.jsonl", None).titles

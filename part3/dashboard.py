@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
-from dashboard_data import LiveBars,SYMBOLS,WINDOWS,SignalStore,sentiment_points
+from dashboard_data import KEEP,LiveBars,SYMBOLS,WINDOWS,SignalStore,sentiment_points
 
 st.set_page_config(page_title='Crypto OHLCV',page_icon='📈',layout='wide')
 st.subheader('Thị trường crypto')
@@ -21,7 +21,7 @@ if reset.button('Nến mới nhất',width='stretch'):
 with st.sidebar:
     show_sentiment=st.toggle('Sentiment trên biểu đồ',True,help='Điểm FinBERT từ −1 đến +1, theo thời điểm đăng tin.')
     refresh=st.slider('Làm mới mỗi (giây)',1,5,2)
-    st.caption('Giữ tối đa 300 nến cho mỗi coin và khung. Không tạo nến giả khi mất kết nối.')
+    st.caption(f"Giữ tối đa {KEEP['1s']} nến 1s (5 phút), {KEEP['5s']} nến 5s (1 giờ), {KEEP['1m']} nến 1m (24 giờ). Không tạo nến giả khi mất kết nối.")
 
 @st.cache_resource
 def connection(brokers):
@@ -122,7 +122,8 @@ def render():
     fig.update_yaxes(side='right',gridcolor='#202a39',zeroline=False,showspikes=True,
         spikesnap='cursor',spikemode='across',spikethickness=1,spikecolor='#94a3b8')
     points=list(sentiment_points(news,rows)) if show_sentiment else []
-    if points:
+    if points:  # NIII-4: kéo khung nhìn mặc định về tới tin sớm nhất để thấy được điểm sentiment
+        fig.update_xaxes(range=[max(-1,min(n-72,int(min(x for x,_ in points))-5)),n+3])
         axis='y3' if volume else 'y2'
         fig.add_trace(go.Scatter(x=[x for x,_ in points],y=[v['number'] for _,v in points],
             text=[v['at'].astimezone(VN).strftime('%d/%m %H:%M:%S') for _,v in points],
