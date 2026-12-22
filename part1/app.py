@@ -70,8 +70,10 @@ def normalize_name(
 
 @st.cache_resource(show_spinner="Đang tải mô hình all-MiniLM-L6-v2 (ONNX local)...")
 def load_embedder():
-    tok_path = hf_hub_download(MODEL_REPO, "tokenizer.json")
-    model_path = hf_hub_download(MODEL_REPO, ONNX_FILE)
+    import os
+    folder = os.getenv("MINILM_DIR")
+    tok_path = str(Path(folder)/"tokenizer.json") if folder else hf_hub_download(MODEL_REPO, "tokenizer.json")
+    model_path = str(Path(folder)/ONNX_FILE) if folder else hf_hub_download(MODEL_REPO, ONNX_FILE)
     tok = Tokenizer.from_file(tok_path)
     tok.no_padding()
     sess = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
@@ -128,6 +130,17 @@ def cosine_sim(u: np.ndarray, v: np.ndarray) -> float:
     return float(np.dot(u, v) / denom) if denom > 0 else 0.0
 
 
+def fidelity(original, projected):
+    # Original space uses cosine, displayed coordinates use Euclidean distance.
+    unit = original / np.linalg.norm(original, axis=1, keepdims=True).clip(min=1e-12)
+    def nearest(dist):
+        np.fill_diagonal(dist, np.inf)
+        return np.argsort(dist, axis=1, kind="stable")[:, :3]
+    reference = nearest(1 - unit @ unit.T)
+    mapped = nearest(np.linalg.norm(projected[:, None] - projected[None, :], axis=2))
+    return np.array([len(set(a) & set(b)) for a,b in zip(reference,mapped)])
+
+
 def build_pca_plots(records: list[dict], new_name: str | None, new_vec: np.ndarray | None):
     X_ref = np.vstack([r["embedding"] for r in records])
     pca = PCA(n_components=3, random_state=42)
@@ -167,7 +180,7 @@ def build_pca_plots(records: list[dict], new_name: str | None, new_vec: np.ndarr
         symbol="group",
         text="name",
         color_discrete_map=COLOR_MAP,
-        title=f"Không gian PCA 2D (tổng phương sai: {var_ratio[:2].sum():.2f}%)",
+        title=f"PCA 2D ({var_ratio[:2].sum():.2f}%)",
         labels={
             "PC1": f"PC1 ({var_ratio[0]:.2f}%)",
             "PC2": f"PC2 ({var_ratio[1]:.2f}%)",
@@ -184,7 +197,7 @@ def build_pca_plots(records: list[dict], new_name: str | None, new_vec: np.ndarr
     fig_2d.update_xaxes(constrain="domain")
     fig_2d.update_layout(
         template="plotly_white",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        legend=dict(orientation="h", yanchor="top", y=-0.18, xanchor="left", x=0),
         margin=dict(l=40, r=40, t=70, b=40),
     )
 
@@ -197,7 +210,7 @@ def build_pca_plots(records: list[dict], new_name: str | None, new_vec: np.ndarr
         symbol="group",
         text="name",
         color_discrete_map=COLOR_MAP,
-        title=f"Không gian PCA 3D (tổng phương sai: {var_ratio[:3].sum():.2f}%)",
+        title=f"PCA 3D ({var_ratio[:3].sum():.2f}%)",
         labels={
             "PC1": f"PC1 ({var_ratio[0]:.2f}%)",
             "PC2": f"PC2 ({var_ratio[1]:.2f}%)",
@@ -213,11 +226,14 @@ def build_pca_plots(records: list[dict], new_name: str | None, new_vec: np.ndarr
     )
     fig_3d.update_layout(
         template="plotly_white",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        legend=dict(orientation="h", yanchor="top", y=-0.18, xanchor="left", x=0),
         scene=dict(camera=dict(eye=dict(x=1.8, y=-1.35, z=0.95))),
         margin=dict(l=10, r=10, t=70, b=10),
     )
-    return fig_2d, fig_3d, var_ratio
+    original = np.vstack([X_ref, new_vec]) if new_name and new_vec is not None else X_ref
+    mapped = np.vstack([coords_ref, c_new]) if len(original)>len(X_ref) else coords_ref
+    overlap = {dim: fidelity(original, mapped[:, :dim]) for dim in (2,3)}
+    return fig_2d, fig_3d, var_ratio, overlap
 
 
 def build_taubyte_check_df(records: list[dict]) -> pd.DataFrame:
@@ -397,7 +413,18 @@ def main():
                     for r in records
                 ]
 
-            fig_2d, fig_3d, var_ratio = build_pca_plots(pca_records, user_name, active_vec)
+            fig_2d, fig_3d, var_ratio, overlap = build_pca_plots(pca_records, user_name, active_vec)
+            st.subheader("Hình chiếu giữ được bao nhiêu thông tin?")
+            for dim, col in zip((2,3), st.columns(2)):
+                counts = overlap[dim]
+                col.metric(f"PCA {dim}D · Phương sai giữ lại", f"{var_ratio[:dim].sum():.2f}%")
+                col.write(f"Trùng top 3 trung bình: {counts.mean()/3:.1%} · Tên vừa nhập: {counts[-1]}/3")
+                if counts[-1] < 2 or counts.mean() < 2:
+                    col.warning("Độ trùng thấp (dưới 2/3). Hãy đối chiếu thứ hạng cosine trước khi kết luận.")
+            st.caption("So sánh 3 tên gần nhất theo cosine 384 chiều và khoảng cách Euclid trên hình, bỏ chính điểm đang xét. PCA khớp trên 7 tên gốc, độ trùng tính cả tên vừa nhập.")
+            with st.expander("Số hàng xóm trùng theo từng tên"):
+                st.dataframe(pd.DataFrame({"Tên":[r["name"] for r in pca_records]+[user_name],
+                                           "2D (trên 3)":overlap[2],"3D (trên 3)":overlap[3]}))
             col_l, col_r = st.columns(2)
             with col_l:
                 st.plotly_chart(fig_2d, use_container_width=True)
