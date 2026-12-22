@@ -33,6 +33,13 @@ KEYWORDS = {
     "LTC/USD": re.compile(r"\blitecoin\b|\b(?-i:LTC)\b", re.I),
     "DOGE/USD": re.compile(r"\bdogecoin\b", re.I),
 }
+# NIII-4: "DOGE" viet hoa chi tinh la coin khi tieu de co ngu canh crypto va khong co ngu canh chinh phu.
+# Mo ho thi bo: thieu 1 tin DOGE re hon gan nham tin chinh tri vao gia coin.
+DOGE_TICKER = re.compile(r"\b(?-i:DOGE)\b")
+DOGE_CRYPTO = re.compile(r"\b(?:crypto\w*|coins?|tokens?|memecoins?|meme\s+coins?|altcoins?|ETFs?|whales?|binance|"
+                         r"coinbase|robinhood|price|rall(?:y|ies)|surges?|soars?|jumps?|slides?|plunges?|bitcoin|BTC|XRP|SHIB)\b", re.I)
+DOGE_GOV = re.compile(r"government|\bfederal\b|\bagenc(?:y|ies)\b|\bcuts?\b|\blayoffs?\b|\bcongress\b|"
+                      r"\bwhite\s+house\b|\bpentagon\b|\bIRS\b|\bspending\b|\bcontracts?\b", re.I)
 TOPIC = "news.raw"
 DEFAULT_OUT = Path("data/raw/news_raw.jsonl")
 
@@ -55,6 +62,23 @@ def now_utc_str() -> str:
     return fmt_utc(datetime.now(timezone.utc))
 
 
+def match_coins(title: str) -> list[str]:
+    coins = [c for c, kw in KEYWORDS.items() if kw.search(title)]
+    if DOGE_TICKER.search(title) and DOGE_CRYPTO.search(title) and not DOGE_GOV.search(title):
+        coins.append("DOGE/USD")
+    return coins
+
+
+def is_english(title: str) -> bool:
+    # FinBERT chi hoc tieng Anh; tieu de co chu cai ngoai ASCII coi nhu khong phai tieng Anh.
+    # shortcut: ten rieng co dau (Societe Generale viet co dau) cung bi bo, doi sang bo nhan dien ngon ngu neu nguon co nhieu tin nhu vay.
+    return not any(ch.isalpha() and ord(ch) > 127 for ch in title)
+
+
+def title_key(title: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
+
+
 def to_news_raw(item) -> dict | None:
     """Doi 1 tin Alpaca (object hoac dict) sang message news.raw.
 
@@ -64,8 +88,8 @@ def to_news_raw(item) -> dict | None:
     get = item.get if isinstance(item, dict) else lambda k, d=None: getattr(item, k, d)
     title = (get("headline") or "").strip()
     symbols = [NEWS_SYMBOLS[s] for s in (get("symbols") or []) if s in NEWS_SYMBOLS]
-    symbols += [c for c, kw in KEYWORDS.items() if kw.search(title)]
-    if not symbols or not title:
+    symbols += match_coins(title)
+    if not symbols or not title or not is_english(title):
         return None
     return {
         "news_id": str(get("id")),
@@ -81,15 +105,19 @@ def to_news_raw(item) -> dict | None:
 
 
 class Sink:
-    """Ghi message vao file JSONL (chong trung theo news_id) va, neu co, vao Redpanda."""
+    """Ghi message vao file JSONL (chong trung theo news_id va theo tieu de trong 24h) va, neu co, vao Redpanda."""
 
     def __init__(self, out_path: Path, bootstrap: str | None):
         self.out_path = out_path
         out_path.parent.mkdir(parents=True, exist_ok=True)
         self.seen = set()
+        self.titles = {}  # NIII-4: cung 1 tin dang lai (cap nhat, nguon khac) khong duoc tinh 2 lan vao sentiment
+        self.duplicates = 0
         if out_path.exists():
             with out_path.open(encoding="utf-8") as f:
-                self.seen = {json.loads(line)["news_id"] for line in f if line.strip()}
+                for m in (json.loads(line) for line in f if line.strip()):
+                    self.seen.add(m["news_id"])
+                    self.titles[title_key(m["title"])] = m["published_at"]
         self.file = out_path.open("a", encoding="utf-8")
         self.producer = None
         if bootstrap:
@@ -101,6 +129,13 @@ class Sink:
         if msg["news_id"] in self.seen:
             return False
         self.seen.add(msg["news_id"])
+        key, at = title_key(msg["title"]), msg["published_at"]
+        prev = self.titles.get(key)
+        if prev and at and abs((datetime.fromisoformat(at.replace("Z", "+00:00"))
+                         - datetime.fromisoformat(prev.replace("Z", "+00:00"))).total_seconds()) < 86400:
+            self.duplicates += 1
+            return False
+        self.titles[key] = at
         line = json.dumps(msg, ensure_ascii=False)
         self.file.write(line + "\n")
         if self.producer:
@@ -175,7 +210,8 @@ def main() -> int:
         log.info("Dung producer")
     finally:
         sink.close()
-        log.info("Da ghi %d tin moi vao %s%s", sink.sent, args.out, "" if args.no_kafka else f" va topic {TOPIC}")
+        log.info("Da ghi %d tin moi vao %s%s; bo %d tin trung tieu de trong 24h", sink.sent, args.out,
+                 "" if args.no_kafka else f" va topic {TOPIC}", sink.duplicates)
     return 0
 
 
