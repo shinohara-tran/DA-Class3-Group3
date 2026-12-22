@@ -22,7 +22,7 @@ def main(k=3, method='sparse_dense'):
     for q in questions:
         expected = {t.strip() for t in q['company'].split(',')}
         for label, smart in (('truoc', False), ('sau', True)):
-            r = ask(q['question'], k, method, smart=smart)
+            r = ask(q['question'], k, method, smart=smart, periods=False)  # tắt NII-3 để chỉ đo NII-1
             got = [s.ticker for s in r.sources]
             rows.append({'id': q['id'], 'lan': label, 'mode': r.mode, 'cong_ty_nhan_ra': ','.join(r.tickers),
                          'cau_dung_de_tim': r.search_query, 'ticker_cac_doan': ','.join(got),
