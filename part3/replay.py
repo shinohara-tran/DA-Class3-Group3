@@ -67,6 +67,12 @@ def main() -> int:
         help="Dich timestamp ve thoi diem hien tai (giu nguyen khoang cach giua cac su kien)",
     )
     parser.add_argument(
+        "--stamp-now",
+        action="store_true",
+        help="NIII-2: dong dau trade bang gio luc gui, de do do tre dung ca khi --speed 10 "
+             "(--shift-time o x10 lam gio su kien chay nhanh hon dong ho that)",
+    )
+    parser.add_argument(
         "--limit",
         type=int,
         default=0,
@@ -158,6 +164,11 @@ def main() -> int:
                     if time_offset is None:
                         time_offset = now_utc - event_ts
                     payload["timestamp"] = fmt_utc(event_ts + time_offset)
+
+                if args.stamp_now:
+                    # bar_1m cua Alpaca mang gio dau phut, luon cham hon trade
+                    lag = timedelta(minutes=1) if payload["event_type"] == "bar_1m" else timedelta()
+                    payload["timestamp"] = fmt_utc(now_utc - lag)
 
                 payload["ingested_at"] = fmt_utc(now_utc)
                 symbol = str(payload["symbol"])

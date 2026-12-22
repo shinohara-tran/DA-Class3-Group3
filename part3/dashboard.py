@@ -99,6 +99,28 @@ def panels(news, alerts):
             st.caption(f"{item['at'].astimezone(VN):%d/%m/%Y %H:%M:%S} GMT+7  ·  {item['window']}  ·  Ngưỡng {float(item['threshold']):g}σ")
             st.divider()
 
+with st.sidebar:
+    limit=st.slider('Ngưỡng cảnh báo độ trễ (giây)',1,60,5,help='Cảnh báo khi p95 độ trễ của các nến gần nhất vượt mức này.')
+
+def latency_panel():
+    """NIII-2: độ trễ = lúc nến đến topic crypto.ohlcv - lúc kết thúc cửa sổ nến."""
+    late=live.store.latency(window)
+    if not late['n']:
+        if late['simulated']:
+            st.info('Độ trễ: không tính được vì giờ của nến không chạy theo đồng hồ thật (dữ liệu phát lại). Phát lại bằng `--stamp-now` để đo.')
+        return
+    seen=f"{late['n']} nến {window} gần nhất, gộp 5 coin, nến cuối đến lúc {datetime.fromtimestamp(late['last'],VN):%d/%m %H:%M:%S}"
+    over=sum(v>limit for v in late['values'])
+    cols=st.columns(4)
+    cols[0].metric('Độ trễ p50',f"{late['p50']:.2f} s",border=True)
+    cols[1].metric('Độ trễ p95',f"{late['p95']:.2f} s",border=True)
+    cols[2].metric('Trễ nhất',f"{late['max']:.2f} s",border=True)
+    cols[3].metric(f'Nến trễ hơn {limit} s',f"{over}/{late['n']}",border=True)
+    if late['p95']>limit:
+        st.error(f"⚠️ Độ trễ vượt ngưỡng: p95 {late['p95']:.2f} s > {limit} s ({seen}).")
+    else:
+        st.success(f"Độ trễ trong ngưỡng: p95 {late['p95']:.2f} s ≤ {limit} s ({seen}).")
+
 @st.fragment(run_every=refresh)
 def render():
     rows,received,rejected=live.store.snapshot(symbol,window)
@@ -107,6 +129,7 @@ def render():
     if signals.store.rejected: st.caption(f'Đã bỏ {signals.store.rejected} bản tin hoặc cảnh báo không hợp lệ.')
     if live.error: st.warning('Kết nối dữ liệu: '+live.error)
     if not live.thread.is_alive(): st.error('Bộ đọc dữ liệu đã dừng. Kiểm tra kết nối và khởi động lại app.')
+    latency_panel()
     if not rows:
         st.info('Chưa nhận được nến cho lựa chọn này. Mở Redpanda, producer và job Flink; app không hiển thị giá giả.')
         st.caption(f'Đã nhận {received} bản tin hợp lệ · Bỏ {rejected} bản tin không hợp lệ')
