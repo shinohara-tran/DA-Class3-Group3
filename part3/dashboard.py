@@ -123,9 +123,10 @@ def render():
         spikesnap='cursor',spikemode='across',spikethickness=1,spikecolor='#94a3b8')
     points=list(sentiment_points(news,rows)) if show_sentiment else []
     if points:  # NIII-4: kéo khung nhìn mặc định về tới tin sớm nhất để thấy được điểm sentiment
-        first=max(-1,min(n-72,int(min(x for x,_ in points))-5))
-        step=max(10,(n-first)//8)  # khung rộng thì giãn nhãn giờ để không đè nhau
-        fig.update_xaxes(range=[first,n+3],tickvals=x[::step],ticktext=times[::step])
+        # Dùng x[i] và mép phải sẵn có nên đúng cả khi trục x là số thứ tự lẫn thời gian thật (NIII-3).
+        oldest=min(v['at'] for _,v in points)
+        first=max(0,min(n-72,int((frame.time<=oldest).sum())-5))
+        fig.update_xaxes(range=[x[first],fig.layout.xaxis.range[1]])
         fig.update_layout(margin_l=40)  # đủ chỗ cho nhãn trục FinBERT bên trái
         axis='y3' if volume else 'y2'
         fig.add_trace(go.Scatter(x=[x for x,_ in points],y=[v['number'] for _,v in points],
