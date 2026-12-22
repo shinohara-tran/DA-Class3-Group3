@@ -1,7 +1,9 @@
 """III19 + III20: Streamlit OHLCV viewer. Live data only; no synthetic fallback."""
 import atexit
 from datetime import datetime,timezone
+import json
 import os
+from pathlib import Path
 from zoneinfo import ZoneInfo
 import pandas as pd
 import plotly.graph_objects as go
@@ -38,6 +40,38 @@ with st.sidebar:
         signals.close()
         connection.clear()
         st.rerun()
+    st.divider()
+    st.markdown('##### ✅ Đối chiếu giá (NIII-1)')
+    verify_path = Path('report/niii1_price_verify.json')
+    if verify_path.exists():
+        try:
+            vdata = json.loads(verify_path.read_text(encoding='utf-8'))
+            coin_row = next((r for r in vdata.get('per_coin', []) if r.get('symbol') == symbol), None)
+            if coin_row:
+                fa = coin_row.get('flink_vs_alpaca', {})
+                fc = coin_row.get('flink_vs_coinbase', {})
+                st.caption(f"Nguồn ngoài: {vdata.get('external_exchange', 'Coinbase USD')}")
+                if fa.get('match_pct') is not None:
+                    st.metric(
+                        f"{symbol} vs Alpaca bar_1m",
+                        f"{fa['match_pct']:.2f}%",
+                        f"Lệch trung vị {fa['median_diff_pct']:.4f}% ({fa['n_compared']} nến)",
+                    )
+                if fc.get('match_pct') is not None:
+                    st.metric(
+                        f"{symbol} vs Coinbase USD",
+                        f"{fc['match_pct']:.2f}%",
+                        f"Lệch trung vị {fc['median_diff_pct']:.4f}% ({fc['n_compared']} nến)",
+                    )
+            ov = vdata.get('overall', {})
+            ov_fa = ov.get('flink_vs_alpaca', {}).get('match_pct')
+            ov_fc = ov.get('flink_vs_coinbase', {}).get('match_pct')
+            if ov_fa is not None and ov_fc is not None:
+                st.caption(f"Tổng 5 coin: Alpaca {ov_fa:.2f}% · Coinbase {ov_fc:.2f}%")
+        except Exception as exc:
+            st.caption(f"Không đọc được kết quả NIII-1: {exc}")
+    else:
+        st.caption("Chạy `python part3/verify_prices.py` để tạo bảng % khớp.")
 
 VN=ZoneInfo('Asia/Ho_Chi_Minh')
 
