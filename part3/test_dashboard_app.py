@@ -30,6 +30,9 @@ class FakeLive:
                                 "score": -0.5, "symbols": ["BTC/USD"], "news_id": str(i), "url": "https://a.vn/x",
                                 "title": "t", "label": "negative"})
 
+            self.store.add({"_topic": "crypto.alerts", "timestamp": (T0 + timedelta(hours=10)).isoformat(), "z_score": 4.2,
+                            "symbol": "BTC/USD", "window": "1m", "price": 1, "threshold": 3})
+
     def close(self):
         pass
 
@@ -42,3 +45,15 @@ def test_overlay_view_reaches_oldest_news(monkeypatch):
     overlay = next(t for t in fig["data"] if t.get("name") == "FinBERT")
     left = fig["layout"]["xaxis"]["range"][0]
     assert len(overlay["x"]) == 2 and left <= min(overlay["x"])
+
+
+def test_click_alert_moves_chart_and_click_coin_resets(monkeypatch):
+    """U02: bam canh bao thi bieu do nhay toi dung luc do; doi coin thi bo diem dang xem."""
+    monkeypatch.setattr(dd, "LiveBars", FakeLive)
+    at = AppTest.from_file(str(HERE / "dashboard.py"), default_timeout=60).run()
+    moment = T0 + timedelta(hours=10)
+    at.button(key=f"cb_1m_{moment.timestamp():.0f}").click().run()
+    left, right = json.loads(at.get("plotly_chart")[0].proto.spec)["layout"]["xaxis"]["range"]
+    assert left < (moment + timedelta(hours=7)).replace(tzinfo=None).isoformat() < right
+    at.button(key="chon_ETH").click().run()
+    assert not at.exception and at.session_state["symbol"] == "ETH/USD" and at.session_state["focus"] is None

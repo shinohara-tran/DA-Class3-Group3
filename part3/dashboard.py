@@ -1,9 +1,11 @@
-"""III19 + III20: Streamlit OHLCV viewer. Live data only; no synthetic fallback."""
+"""III19 + III20 + U02: dashboard OHLCV. Chỉ hiển thị dữ liệu nhận được, không tạo giá giả."""
 import atexit
 from datetime import datetime,timezone,timedelta
+from html import escape
 import json
 import os
 from pathlib import Path
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 import pandas as pd
 import plotly.graph_objects as go
@@ -11,19 +13,48 @@ from plotly.subplots import make_subplots
 import streamlit as st
 from dashboard_data import KEEP,LiveBars,SYMBOLS,WINDOWS,SignalStore,sentiment_points
 
-st.set_page_config(page_title='Crypto OHLCV',page_icon='📈',layout='wide')
-st.subheader('Thị trường crypto')
-pair,interval,ind,vol,reset=st.columns([2,3,2,2,2],vertical_alignment='center',border=True)
-symbol=pair.selectbox('Cặp giao dịch',SYMBOLS)
-window=interval.segmented_control('Khung nến',list(WINDOWS),default='1m',selection_mode='single',required=True)
-vw=ind.toggle('VWAP',True,help='Giá trung bình theo khối lượng giao dịch trong từng nến.')
-volume=vol.toggle('Khối lượng',True)
-if reset.button('Nến mới nhất',width='stretch'):
-    st.session_state.view=st.session_state.get('view',0)+1
-with st.sidebar:
-    show_sentiment=st.toggle('Sentiment trên biểu đồ',True,help='Điểm FinBERT từ −1 đến +1, theo thời điểm đăng tin.')
-    refresh=st.slider('Làm mới mỗi (giây)',1,5,2)
-    st.caption(f"Giữ tối đa {KEEP['1s']} nến 1s (5 phút), {KEEP['5s']} nến 5s (1 giờ), {KEEP['1m']} nến 1m (24 giờ). Không tạo nến giả khi mất kết nối.")
+HERE=Path(__file__).parent
+VN=ZoneInfo('Asia/Ho_Chi_Minh')
+COINS=dict(zip(SYMBOLS,('Bitcoin','Ethereum','Solana','Litecoin','Dogecoin')))
+KHUNG={'1s':'1 giây','5s':'5 giây','1m':'1 phút'}
+NHAN={'positive':'Tích cực','neutral':'Trung tính','negative':'Tiêu cực'}
+LOP=('VWAP','Khối lượng','Tin tức','Cảnh báo')
+MUC,TANG,GIAM,TIN,VWAP='#14233B','#08795A','#C22F36','#1F5FBF','#B36B00'
+
+def so(value,digits=2,sign=False):
+    """Số kiểu Việt Nam: 47.236,80."""
+    return f"{value:{'+' if sign else ''},.{digits}f}".translate(str.maketrans({',':'.','.':',','-':'−'}))
+
+def gia(value):
+    return so(value,2 if value>=1000 else 3 if value>=1 else 5)
+
+def khoang(seconds):
+    """Đổi giây thành khoảng thời gian dễ đọc."""
+    phut=int(seconds//60)
+    if phut<1: return f'{int(seconds)} giây'
+    if phut<120: return f'{phut} phút'
+    return f'{phut//60} giờ' if phut<2880 else f'{phut//1440} ngày'
+
+def huong(value):
+    return 'up' if value>=0 else 'down'
+
+def cuoi_nen(row):
+    return datetime.fromisoformat(row['window_end'].replace('Z','+00:00'))
+
+def dau_nen(row):
+    return datetime.fromisoformat(row['window_start'].replace('Z','+00:00'))
+
+def trong_24h(rows):
+    """Các nến trong tối đa 24 giờ tính tới nến cuối của coin."""
+    return [r for r in rows if dau_nen(rows[-1])-dau_nen(r)<=timedelta(hours=24)]
+
+st.set_page_config(page_title='Theo dõi giá crypto',page_icon=':material/candlestick_chart:',layout='wide')
+st.html(HERE/'dashboard.css')
+state=st.session_state
+state.setdefault('symbol',SYMBOLS[0])
+state.setdefault('window','1m')
+state.setdefault('view',0)
+state.setdefault('focus',None)
 
 @st.cache_resource
 def connection(brokers):
@@ -34,185 +65,286 @@ def connection(brokers):
     return live,signals
 
 live,signals=connection(os.getenv('REDPANDA_BOOTSTRAP_SERVERS','localhost:19092'))
-with st.sidebar:
-    if st.button('Kết nối lại'):
-        live.close()
-        signals.close()
-        connection.clear()
-        st.rerun()
-    st.divider()
-    st.markdown('##### ✅ Đối chiếu giá (NIII-1)')
-    verify_path = Path('report/niii1_price_verify.json')
-    if verify_path.exists():
-        try:
-            vdata = json.loads(verify_path.read_text(encoding='utf-8'))
-            coin_row = next((r for r in vdata.get('per_coin', []) if r.get('symbol') == symbol), None)
-            if coin_row:
-                fa = coin_row.get('flink_vs_alpaca', {})
-                fc = coin_row.get('flink_vs_coinbase', {})
-                st.caption(f"Nguồn ngoài: {vdata.get('external_exchange', 'Coinbase USD')}")
-                if fa.get('match_pct') is not None:
-                    st.metric(
-                        f"{symbol} vs Alpaca bar_1m",
-                        f"{fa['match_pct']:.2f}%",
-                        f"Lệch trung vị {fa['median_diff_pct']:.4f}% ({fa['n_compared']} nến)",
-                    )
-                if fc.get('match_pct') is not None:
-                    st.metric(
-                        f"{symbol} vs Coinbase USD",
-                        f"{fc['match_pct']:.2f}%",
-                        f"Lệch trung vị {fc['median_diff_pct']:.4f}% ({fc['n_compared']} nến)",
-                    )
-            ov = vdata.get('overall', {})
-            ov_fa = ov.get('flink_vs_alpaca', {}).get('match_pct')
-            ov_fc = ov.get('flink_vs_coinbase', {}).get('match_pct')
-            if ov_fa is not None and ov_fc is not None:
-                st.caption(f"Tổng 5 coin: Alpaca {ov_fa:.2f}% · Coinbase {ov_fc:.2f}%")
-        except Exception as exc:
-            st.caption(f"Không đọc được kết quả NIII-1: {exc}")
-    else:
-        st.caption("Chạy `python part3/verify_prices.py` để tạo bảng % khớp.")
 
-VN=ZoneInfo('Asia/Ho_Chi_Minh')
+with st.container(key='dau',horizontal=True,vertical_alignment='center',horizontal_alignment='distribute'):
+    st.html('<h1 class="ten">Theo dõi giá crypto</h1><p class="nho">Giá từ Alpaca, Flink gom nến và tìm biến động, FinBERT chấm điểm tin</p>')
+    with st.popover('Cài đặt',icon=':material/tune:'):
+        refresh=st.slider('Làm mới sau mỗi (giây)',1,5,2)
+        st.caption(f"Bộ nhớ giữ tối đa {KEEP['1s']} nến 1 giây, {KEEP['5s']} nến 5 giây và {so(KEEP['1m'],0)} nến 1 phút cho mỗi coin.")
+        if st.button('Kết nối lại',icon=':material/sync:',width='stretch'):
+            live.close()
+            signals.close()
+            connection.clear()
+            st.rerun()
 
-def panels(news, alerts):
-    left,right=st.columns(2)
-    with left.container(border=True,height=350):
-        st.markdown(f"#### Tin tức · {symbol}")
-        st.caption("FinBERT  /  Điểm = xác suất tích cực − xác suất tiêu cực")
-        if not news:
-            st.info("Chưa có tin đã chấm điểm cho cặp này.")
-        for item in news[:15]:
-            label={'positive':'🟢 Tích cực','neutral':'⚪ Trung tính','negative':'🔴 Tiêu cực'}[item['label']]
-            st.caption(f"{label}  {item['number']:+.2f}  ·  {item['at'].astimezone(VN):%d/%m/%Y %H:%M} GMT+7")
-            st.text(item['title'])
-            st.link_button('Đọc tin gốc ↗',item['url'])
-            st.divider()
-    with right.container(border=True,height=350):
-        st.markdown(f"#### Cảnh báo · {symbol}")
-        st.caption("Biến động vượt ngưỡng Flink  /  Tất cả khung nến")
-        if not alerts:
-            st.info("Chưa nhận cảnh báo cho cặp này.")
-        for item in alerts[:15]:
-            direction='🟢 Tăng mạnh' if item['number']>0 else '🔴 Giảm mạnh'
-            st.markdown(f"**{direction}**  ·  {item['number']:+.2f}σ  ·  {float(item['price']):,} USD")
-            st.caption(f"{item['at'].astimezone(VN):%d/%m/%Y %H:%M:%S} GMT+7  ·  {item['window']}  ·  Ngưỡng {float(item['threshold']):g}σ")
-            st.divider()
+def ve_moi_nhat():
+    state.focus=None
+    state.view+=1
 
-with st.sidebar:
-    limit=st.slider('Ngưỡng cảnh báo độ trễ (giây)',1,60,5,help='Cảnh báo khi p95 độ trễ của các nến gần nhất vượt mức này.')
+def chon_coin(symbol):
+    state.symbol=symbol
+    ve_moi_nhat()
 
-def latency_panel():
+def xem_tai(at,note,window=None):
+    """Đưa biểu đồ tới một tin hoặc một cảnh báo."""
+    if window: state.window=window
+    state.focus=(at,note)
+    state.view+=1
+
+def spark(values,color):
+    low,span=min(values),(max(values)-min(values)) or 1
+    values=values[::max(1,len(values)//60)]+values[-1:]
+    points=' '.join(f'{i*76/max(1,len(values)-1):.1f},{29-(v-low)/span*26:.1f}' for i,v in enumerate(values))
+    # st.html bỏ thẻ svg nên đưa vào qua ảnh data URI.
+    svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 32"><polyline points="{points}" fill="none" stroke="{color}" stroke-width="2" stroke-linejoin="round"/></svg>'
+    return f'<img alt="" src="data:image/svg+xml,{quote(svg)}">'
+
+def coin_panel(window):
+    with st.container(key='coin'):
+        st.html(f'<h2 class="o-ten">Chọn coin</h2><p class="nho">Thay đổi trong tối đa 24 giờ gần nhất, nến {KHUNG[window]}</p>')
+        for symbol,name in COINS.items():
+            rows=trong_24h(live.store.snapshot(symbol,window)[0])
+            chon=symbol==state.symbol
+            if rows:
+                first,last=rows[0]['open'],rows[-1]['close']
+                change=(last/first-1)*100
+                color=('#5BD6AC' if change>=0 else '#FF9C98') if chon else (TANG if change>=0 else GIAM)
+                body=f'{spark([r["close"] for r in rows],color)}<div class="so"><b>{gia(last)}</b><span class="{huong(change)}">{so(change,2,True)}%</span></div>'
+            else:
+                body='<div></div><div class="so"><span>Chưa có nến</span></div>'
+            with st.container(key='hang_'+symbol[:-4]):
+                st.html(f'<div class="coin{" chon" if chon else ""}"><div><b>{name}</b><span>{symbol}</span></div>{body}</div>')
+                st.button(f'Xem {name}',key='chon_'+symbol[:-4],on_click=chon_coin,args=(symbol,))
+
+def price_panel(symbol,window,rows):
+    """Trả về tuổi của nến cuối (giây)."""
+    end=cuoi_nen(rows[-1])
+    age=(datetime.now(timezone.utc)-end).total_seconds()
+    if age<-5: status,tone='Thời gian mô phỏng (dữ liệu phát lại)','vang'
+    elif age>=60: status,tone=f'{khoang(age)} không có lệnh mới'+(', nguồn đã ngắt hoặc đang phát lại' if age>=600 else ''),'vang'
+    else: status,tone=f'Nến cuối cách đây {max(0,int(age))} giây','xam'
+    span=trong_24h(rows)
+    last=rows[-1]
+    low,high=min(r['low'] for r in span),max(r['high'] for r in span)
+    change=(last['close']/span[0]['open']-1)*100
+    at=lambda value:0 if high==low else max(0,min(100,(value-low)/(high-low)*100))
+    length=khoang((end-dau_nen(span[0])).total_seconds())
+    st.html(f'''<div class="gia"><div>
+      <p class="cap">{COINS[symbol]}, giá đóng nến {KHUNG[window]} cuối</p>
+      <p class="to">{gia(last['close'])}<small>USD</small></p>
+      <div class="hang-the"><span class="the {'tang' if change>=0 else 'giam'}">{'Tăng' if change>=0 else 'Giảm'} {so(abs(change))}% trong {length}</span>
+      <span class="the {tone}">{status}</span></div></div>
+      <div><div class="hai"><span>Thấp nhất <b>{gia(low)}</b></span><span>Cao nhất <b>{gia(high)}</b></span></div>
+      <div class="khoang"><i class="v" style="left:{at(last['vwap']):.1f}%"></i><i style="left:{at(last['close']):.1f}%"></i></div>
+      <div class="hai"><span>Vạch trắng: giá cuối. Vạch vàng: VWAP nến cuối.</span></div>
+      <div class="ba"><div><b>{gia(last['vwap'])}</b><span>VWAP nến cuối, USD</span></div><div><b>{so(last['volume'],4)}</b><span>Khối lượng, {symbol[:-4]}</span></div><div><b>{last['trade_count']}</b><span>Lệnh khớp</span></div></div>
+      </div></div>''')
+
+def latency_panel(window):
     """NIII-2: độ trễ = lúc nến đến topic crypto.ohlcv - lúc kết thúc cửa sổ nến."""
-    late=live.store.latency(window)
-    if not late['n']:
-        if late['simulated']:
-            st.info('Độ trễ: không tính được vì giờ của nến không chạy theo đồng hồ thật (dữ liệu phát lại). Phát lại bằng `--stamp-now` để đo.')
-        return
-    seen=f"{late['n']} nến {window} gần nhất, gộp 5 coin, nến cuối đến lúc {datetime.fromtimestamp(late['last'],VN):%d/%m %H:%M:%S}"
-    over=sum(v>limit for v in late['values'])
-    cols=st.columns(4)
-    cols[0].metric('Độ trễ p50',f"{late['p50']:.2f} s",border=True)
-    cols[1].metric('Độ trễ p95',f"{late['p95']:.2f} s",border=True)
-    cols[2].metric('Trễ nhất',f"{late['max']:.2f} s",border=True)
-    cols[3].metric(f'Nến trễ hơn {limit} s',f"{over}/{late['n']}",border=True)
-    if late['p95']>limit:
-        st.error(f"⚠️ Độ trễ vượt ngưỡng: p95 {late['p95']:.2f} s > {limit} s ({seen}).")
-    else:
-        st.success(f"Độ trễ trong ngưỡng: p95 {late['p95']:.2f} s ≤ {limit} s ({seen}).")
+    with st.container(key='tre',height='stretch'):
+        st.html('<h2 class="o-ten">Độ trễ của nến</h2><p class="nho">Từ lúc nến đóng tới lúc dashboard nhận được</p>')
+        late=live.store.latency(window)
+        if not late['n']:
+            st.html('<div class="trong"><b>Chưa đo được</b>'+('Giờ của nến không chạy theo đồng hồ thật vì đây là dữ liệu phát lại. Phát lại bằng <code>--stamp-now</code> để đo.'
+                if late['simulated'] else 'Cần ít nhất một nến mới.')+'</div>')
+            return
+        limit=state.get('limit',5)
+        over=sum(v>limit for v in late['values'])
+        ok=late['p95']<=limit
+        top=max(late['max'],limit)*1.12
+        bars=''.join(f'<i class="{"qua" if v>limit else ""}" style="height:{max(0,v)/top*100:.1f}%"></i>' for v in late['values'])
+        st.html(f'''<div class="tre"><b class="{'up' if ok else 'down'}">{so(late['p95'])}</b><span class="nho">giây, 95% số nến đến nhanh hơn mức này</span></div>
+          <div class="cot" role="img" aria-label="Độ trễ của {late['n']} nến, từ nhanh đến chậm">{bars}<u style="bottom:{limit/top*100:.1f}%"></u></div>
+          <p class="nho">{late['n']} nến {KHUNG[window]} gần nhất của 5 coin, từ nhanh đến chậm. Trung vị {so(late['p50'])} giây, chậm nhất {so(late['max'])} giây. Nến cuối đến lúc {datetime.fromtimestamp(late['last'],VN):%H:%M:%S %d/%m}.</p>''')
+        st.slider('Ngưỡng cho phép (giây)',1,60,5,key='limit',help='Kéo để xem bao nhiêu nến vượt ngưỡng. Đường nét đứt trên biểu đồ là ngưỡng.')
+        st.html(f'<div class="ket {"ok" if ok else "loi"}">{"Trong ngưỡng" if ok else "Vượt ngưỡng"}: {over}/{late["n"]} nến trễ hơn {limit} giây</div>')
+
+def chart(symbol,window,rows,news,alerts,layers):
+    frame=pd.DataFrame(rows)
+    frame['time']=pd.to_datetime(frame['window_start'],utc=True).dt.tz_convert('Asia/Ho_Chi_Minh')
+    n,step=len(frame),timedelta(seconds=WINDOWS[window])
+    x=frame.time.dt.tz_localize(None).tolist()
+    volume='Khối lượng' in layers
+    colors=[TANG if c>=o else GIAM for o,c in zip(frame.open,frame.close)]
+    times=frame.time.dt.strftime('%H:%M:%S %d/%m').tolist()
+    fig=make_subplots(rows=2 if volume else 1,cols=1,shared_xaxes=True,
+                      row_heights=[.79,.21] if volume else [1],vertical_spacing=.035)
+    tips=[f'<b>{t}</b><br>Mở {gia(r.open)}   Cao {gia(r.high)}<br>Thấp {gia(r.low)}   Đóng {gia(r.close)}<br>VWAP {gia(r.vwap)}   KL {so(r.volume,6)}' for t,r in zip(times,frame.itertuples())]
+    fig.add_trace(go.Candlestick(x=x,open=frame.open,high=frame.high,low=frame.low,close=frame.close,
+        increasing_line_color=TANG,decreasing_line_color=GIAM,increasing_fillcolor=TANG,decreasing_fillcolor=GIAM,
+        text=tips,hoverinfo='text',name=symbol),row=1,col=1)
+    if 'VWAP' in layers:
+        # Ngắt đường VWAP ở chỗ thiếu nến, không nối qua khoảng trống.
+        vx,vy=[],[]
+        for at,value in zip(x,frame.vwap):
+            if vx and at-vx[-1]>step:
+                vx.append(None)
+                vy.append(None)
+            vx.append(at)
+            vy.append(value)
+        fig.add_trace(go.Scatter(x=vx,y=vy,connectgaps=False,mode='lines+markers',marker_size=4,line=dict(color=VWAP,width=2),
+            name='VWAP',hoverinfo='skip'),row=1,col=1)
+    if volume:
+        fig.add_trace(go.Bar(x=x,width=WINDOWS[window]*800,y=frame.volume,marker_color=colors,opacity=.7,name='Khối lượng',
+            text=times,textposition='none',hovertemplate='%{text}<br>Khối lượng %{y:.6f}<extra></extra>'),row=2,col=1)
+    marks=[a for a in alerts if a['window']==window and dau_nen(rows[0])<=a['at']<=cuoi_nen(rows[-1])] if 'Cảnh báo' in layers else []
+    if marks:
+        fig.add_trace(go.Scatter(x=[a['at'].astimezone(VN).replace(tzinfo=None) for a in marks],y=[float(a['price']) for a in marks],
+            mode='markers',name='Cảnh báo',marker=dict(size=14,color='#F4BF4F',line=dict(color=MUC,width=2),
+                symbol=['triangle-up' if a['number']>0 else 'triangle-down' for a in marks]),
+            text=[f"{so(a['number'],2,True)}σ" for a in marks],hovertemplate='Cảnh báo %{text}<extra></extra>'),row=1,col=1)
+    price=frame.close.iloc[-1]
+    fig.add_hline(y=price,line_dash='dot',line_color=colors[-1],line_width=1.5,row=1,col=1)
+    fig.add_annotation(x=1,y=price,xref='paper',yref='y',text=f'<b>{gia(price)}</b>',showarrow=False,
+                       bgcolor=colors[-1],font=dict(color='#fff',size=14),xanchor='left',borderpad=4)
+    fig.update_layout(height=560,margin=dict(l=8,r=96,t=8,b=40),paper_bgcolor='#fff',plot_bgcolor='#fff',separators=',.',
+        font=dict(family='Archivo, sans-serif',color='#52617A',size=14),showlegend=False,dragmode='pan',
+        hovermode='x',hoverdistance=50,hoverlabel=dict(bgcolor=MUC,font=dict(color='#fff',size=14)),
+        uirevision=f"{symbol}-{window}-{volume}-{state.view}",xaxis_rangeslider_visible=False)
+    spike=dict(showspikes=True,spikemode='across',spikesnap='cursor',spikethickness=1,spikecolor='#52617A')
+    right=x[-1]+3*step
+    fig.update_xaxes(type='date',range=[x[max(0,n-72)]-step,right],
+        tickformat='%H:%M:%S<br>%d/%m' if window!='1m' else '%H:%M<br>%d/%m',tickangle=0,gridcolor='#E8EDF2',**spike)
+    fig.update_yaxes(side='right',gridcolor='#E8EDF2',zeroline=False,nticks=7,tickformat=',.5~f',**spike)
+    if volume: fig.update_yaxes(nticks=3,row=2,col=1)
+    points=list(sentiment_points(news,rows)) if 'Tin tức' in layers else []
+    if points:
+        # NIII-4: mặc định kéo khung nhìn về tới tin sớm nhất để thấy được điểm cảm xúc.
+        oldest=min(v['at'] for _,v in points)
+        first=max(0,min(n-72,int((frame.time<=oldest).sum())-5))
+        fig.update_xaxes(range=[x[first],right])
+        fig.update_layout(margin_l=44)
+        axis='y3' if volume else 'y2'
+        y=[v['number'] for _,v in points]
+        fig.add_trace(go.Scatter(x=[v['at'].astimezone(VN).replace(tzinfo=None) for _,v in points],y=y,
+            text=[f"{v['at'].astimezone(VN):%H:%M:%S %d/%m}<br>{escape(v['title'][:70])}" for _,v in points],
+            hovertemplate='%{text}<br>Điểm FinBERT %{y:+.2f}<extra></extra>',name='FinBERT',mode='markers',
+            # Que nối điểm xuống mức 0: mỗi tin độc lập nên không nối các tin với nhau.
+            error_y=dict(type='data',symmetric=False,array=[max(-v,0) for v in y],arrayminus=[max(v,0) for v in y],width=0,thickness=2,color=TIN),
+            marker=dict(size=13,color=TIN,line=dict(color='#fff',width=2)),yaxis=axis))
+        fig.update_layout(**{'yaxis'+axis[1:]:dict(overlaying='y',side='left',range=[-1.05,1.05],fixedrange=True,
+            showgrid=False,zeroline=False,tickvals=[-1,0,1],ticktext=['−1','0','+1'],color=TIN)})
+    if state.focus:
+        at=state.focus[0].astimezone(VN).replace(tzinfo=None)
+        near=min(range(n),key=lambda i:abs(x[i]-at))
+        view=frame.iloc[max(0,near-36):near+37]
+        fig.update_xaxes(range=[x[view.index[0]]-step,x[view.index[-1]]+3*step])
+        low,high=view.low.min(),view.high.max()
+        pad=(high-low or high*.001)*.08
+        fig.update_yaxes(range=[low-pad,high+pad],row=1,col=1)
+        fig.add_vline(x=at,line_color=MUC,line_width=2)
+    return fig,frame,bool(points)
+
+def chart_panel(symbol,window,rows,news,alerts):
+    with st.container(key='bieudo',height='stretch'):
+        with st.container(horizontal=True,vertical_alignment='bottom',horizontal_alignment='distribute'):
+            st.segmented_control('Khung nến',list(WINDOWS),format_func=KHUNG.get,key='window',required=True,on_change=ve_moi_nhat)
+            layers=st.pills('Hiện trên biểu đồ',LOP,default=LOP,selection_mode='multi',key='lop')
+            st.button('Về nến mới nhất',icon=':material/last_page:',on_click=ve_moi_nhat)
+        fig,frame,has_news=chart(symbol,window,rows,news,alerts,layers)
+        st.plotly_chart(fig,width='stretch',key='ohlcv_chart',theme=None,config=dict(scrollZoom=True,displaylogo=False,displayModeBar=False))
+        if state.focus: note=f'<b>Đang xem {state.focus[1]}</b> lúc {state.focus[0].astimezone(VN):%H:%M:%S %d/%m/%Y}'
+        elif has_news: note='Chấm xanh dương là tin, trục trái là điểm từ −1 (tiêu cực) đến +1 (tích cực). Lăn chuột để phóng to, kéo để di chuyển.'
+        elif 'Tin tức' in layers: note='Chưa có tin nào trùng thời gian với các nến đang giữ. Lăn chuột để phóng to, kéo để di chuyển.'
+        else: note='Lăn chuột để phóng to, kéo để di chuyển.'
+        st.html(f'<div class="ket xam">{note}</div>')
+    return frame
+
+def news_panel(symbol,news,rows):
+    with st.container(key='tin',height='stretch'):
+        st.html(f'<h2 class="o-ten">Tin về {COINS[symbol]}</h2><p class="nho">Điểm FinBERT bằng xác suất tích cực trừ xác suất tiêu cực</p>')
+        if not news:
+            st.html('<div class="trong"><b>Chưa có tin đã chấm điểm</b>Tin sẽ hiện ở đây khi news_producer.py và sentiment.py đang chạy.</div>')
+            return
+        count={k:sum(v['label']==k for v in news) for k in NHAN}
+        st.html('<div class="ty-le">'+''.join(f'<div class="bg-{k}" style="flex:{c}">{c} {NHAN[k].lower()}</div>' for k,c in count.items() if c)+'</div>')
+        pick=st.segmented_control('Lọc tin',['all',*NHAN],default='all',format_func=lambda k:NHAN.get(k,'Tất cả'),key='loc_tin',required=True,label_visibility='collapsed')
+        shown=[v for v in news if pick in ('all',v['label'])][:15]
+        with st.container(height=360,border=False,key='ds_tin'):
+            if not shown: st.html(f'<div class="trong"><b>Không có tin {NHAN[pick].lower()}</b>Chọn Tất cả để xem các tin khác.</div>')
+            for item in shown:
+                with st.container(key='tin_'+str(item['news_id']),horizontal=True,vertical_alignment='center'):
+                    st.html(f'''<div class="bai"><div class="diem bg-{item['label']}"><b>{so(item['number'],2,True)}</b>{NHAN[item['label']]}</div>
+                      <div><a href="{escape(item['url'],quote=True)}" target="_blank" rel="noopener">{escape(item['title'])}</a>
+                      <p class="nho">{item['at'].astimezone(VN):%H:%M %d/%m/%Y}</p></div></div>''',width='stretch')
+                    inside=bool(rows) and dau_nen(rows[0])<=item['at']<cuoi_nen(rows[-1])
+                    st.button('Xem giá',key='xem_'+str(item['news_id']),icon=':material/my_location:',disabled=not inside,on_click=xem_tai,args=(item['at'],'giá quanh tin đăng'),
+                        help='Đưa biểu đồ tới lúc đăng tin' if inside else 'Tin nằm ngoài khoảng thời gian của các nến đang giữ')
+
+def alert_panel(symbol,alerts):
+    with st.container(key='canhbao',height='stretch'):
+        st.html('<h2 class="o-ten">Biến động bất thường</h2><p class="nho">Bấm vào một cảnh báo để xem trên biểu đồ</p>')
+        if not alerts:
+            st.html(f'<div class="trong"><b>Chưa có cảnh báo cho {COINS[symbol]}</b>Flink báo khi một nến biến động quá 3 lần độ lệch chuẩn của 20 nến trước đó.</div>')
+            return
+        order=st.segmented_control('Sắp xếp',['Mới nhất','Mạnh nhất'],default='Mới nhất',key='xep',required=True,label_visibility='collapsed')
+        shown=(sorted(alerts,key=lambda v:-abs(v['number'])) if order=='Mạnh nhất' else alerts)[:15]
+        top=max(abs(v['number']) for v in alerts)
+        bars={w:live.store.snapshot(symbol,w)[0] for w in {v['window'] for v in shown}}
+        with st.container(height=404,border=False,key='ds_cb'):
+            for item in shown:
+                up=item['number']>0
+                key=f"{item['window']}_{item['at'].timestamp():.0f}"
+                with st.container(key='hang_cb_'+key):
+                    st.html(f'''<div class="cb"><b class="{huong(item['number'])}">{so(item['number'],1,True)}σ</b>
+                      <div><p>{'Tăng' if up else 'Giảm'} mạnh tới {gia(float(item['price']))} USD</p><p class="nho">Nến {KHUNG[item['window']]}, {item['at'].astimezone(VN):%H:%M:%S %d/%m}, ngưỡng {float(item['threshold']):g}σ</p>
+                      <div class="muc"><i style="width:{abs(item['number'])/top*100:.0f}%;background:{TANG if up else GIAM}"></i></div></div></div>''')
+                    st.button('Xem cảnh báo trên biểu đồ',key='cb_'+key,on_click=xem_tai,args=(item['at'],'cảnh báo',item['window']),
+                        disabled=not bars[item['window']] or not dau_nen(bars[item['window']][0])<=item['at']<=cuoi_nen(bars[item['window']][-1]))
+
+def verify_panel(symbol):
+    """NIII-1: tỷ lệ nến 1 phút của Flink khớp với Alpaca và Coinbase."""
+    path=HERE.parent/'report/niii1_price_verify.json'
+    with st.container(key='doichieu'):
+        try:
+            data=json.loads(path.read_text(encoding='utf-8'))
+            tol,total=data['tolerances_pct'],data['overall']
+            cell=lambda part,css:f'<div class="thanh"><div><i class="{css}" style="width:{part["match_pct"] or 0}%"></i></div>{so(part["match_pct"] or 0)}%</div>'
+            body=''.join(f'''<tr class="{'chon' if r['symbol']==symbol else ''}"><td>{COINS[r['symbol']]}</td><td>{cell(r['flink_vs_coinbase'],'c')}</td>
+                <td>{cell(r['flink_vs_alpaca'],'a')}</td><td>{r['n_flink_1m']} nến</td></tr>''' for r in data['per_coin'])
+            cb=total['flink_vs_coinbase']
+            st.html(f'''<div class="dc"><div class="lon"><h2 class="o-ten">Giá có đúng không?</h2><b>{so(cb['match_pct'])}%</b>
+              {cb['n_within_tol']}/{cb['n_compared']} nến 1 phút lệch Coinbase không quá {so(tol['flink_vs_coinbase'],1)}%, đo ngày {datetime.fromisoformat(data['range_end_utc'].replace('Z','+00:00')).astimezone(VN):%d/%m/%Y}.<br>So với Alpaca ở mức {so(tol['flink_vs_alpaca'],1)}%: {so(total['flink_vs_alpaca']['match_pct'])}% khớp.</div>
+              <table><tr><th>Coin</th><th>Khớp Coinbase, lệch tối đa {so(tol['flink_vs_coinbase'],1)}%</th><th>Khớp Alpaca, lệch tối đa {so(tol['flink_vs_alpaca'],1)}%</th><th></th></tr>{body}</table></div>''')
+        except FileNotFoundError:
+            st.html('<div class="trong"><b>Chưa có kết quả đối chiếu giá</b>Chạy <code>python part3/verify_prices.py</code> để tạo.</div>')
+        except (KeyError,TypeError,ValueError) as exc:
+            st.html(f'<div class="trong"><b>Không đọc được kết quả đối chiếu giá</b>{escape(str(exc))}. Chạy lại <code>python part3/verify_prices.py</code>.</div>')
 
 @st.fragment(run_every=refresh)
 def render():
+    symbol,window=state.symbol,state.window
     rows,received,rejected=live.store.snapshot(symbol,window)
     news,alerts=signals.store.snapshot(symbol)
-    if signals.error: st.warning('Kết nối tin tức và cảnh báo: '+signals.error)
-    if signals.store.rejected: st.caption(f'Đã bỏ {signals.store.rejected} bản tin hoặc cảnh báo không hợp lệ.')
-    if live.error: st.warning('Mất kết nối Redpanda · Đang tự kết nối lại. '+live.error)
-    if not live.thread.is_alive(): st.error('Bộ đọc dữ liệu đã dừng. Kiểm tra kết nối và khởi động lại app.')
-    latency_panel()
-    if not rows:
-        st.info('Chưa nhận được nến cho lựa chọn này. Mở Redpanda, producer và job Flink; app không hiển thị giá giả.')
-        st.caption(f'Đã nhận {received} bản tin hợp lệ · Bỏ {rejected} bản tin không hợp lệ')
-        panels(news,alerts)
-        return
-    frame=pd.DataFrame(rows)
-    frame['time']=pd.to_datetime(frame['window_start'],utc=True).dt.tz_convert('Asia/Ho_Chi_Minh')
-    end=datetime.fromisoformat(rows[-1]['window_end'].replace('Z','+00:00'))
-    age=(datetime.now(timezone.utc)-end).total_seconds()
-    vn=ZoneInfo('Asia/Ho_Chi_Minh')
-    status='Dữ liệu lịch sử' if age>max(30,WINDOWS[window]*3) else ('Thời gian mô phỏng' if age < -5 else 'Nến gần đây')
-    st.caption(f'{status}  ·  Nến cuối {end.astimezone(vn):%d/%m/%Y %H:%M:%S} GMT+7  ·  Kiểm tra lúc {datetime.now(vn):%H:%M:%S}  ·  Mỗi {refresh}s')
-    cols=st.columns(4)
-    cols[0].metric('Giá đóng cửa (USD)',f"{rows[-1]['close']:,.6g}",border=True)
-    cols[1].metric('VWAP nến cuối (USD)',f"{rows[-1]['vwap']:,.6g}",border=True)
-    cols[2].metric('Khối lượng nến cuối (coin)',f"{rows[-1]['volume']:,.6g}",border=True)
-    cols[3].metric('Số lệnh nến cuối',rows[-1]['trade_count'],border=True)
-    n=len(frame)
-    step=timedelta(seconds=WINDOWS[window])
-    x=frame.time.dt.tz_localize(None).tolist()
-    if age >= 60:
-        st.warning(f"{int(age//60)} phút không có lệnh mới được ghi nhận kể từ cuối nến. Dữ liệu có thể là phát lại hoặc nguồn đã ngắt.")
-    # Break the VWAP line at missing windows; do not fabricate OHLC bars.
-    vx,vy=[],[]
-    for at,value in zip(x,frame.vwap):
-        if vx and at-vx[-1]>step:
-            vx.append(None)
-            vy.append(None)
-        vx.append(at)
-        vy.append(value)
-    times=frame.time.dt.strftime('%d/%m %H:%M:%S').tolist()
-    green,red='#14c6a0','#ff536b'
-    colors=[green if c>=o else red for o,c in zip(frame.open,frame.close)]
-    fig=make_subplots(rows=2 if volume else 1,cols=1,shared_xaxes=True,
-                      row_heights=[.79,.21] if volume else [1],vertical_spacing=.035)
-    tips=[f'{t} GMT+7<br>Mở {r.open:,}   Cao {r.high:,}<br>Thấp {r.low:,}   Đóng {r.close:,}<br>VWAP {r.vwap:,}   KL {r.volume:.8f}' for t,r in zip(times,frame.itertuples())]
-    fig.add_trace(go.Candlestick(x=x,open=frame.open,high=frame.high,low=frame.low,close=frame.close,
-        increasing_line_color=green,decreasing_line_color=red,increasing_fillcolor=green,decreasing_fillcolor=red,
-        text=tips,hoverinfo='text',name=symbol),row=1,col=1)
-    if vw:
-        fig.add_trace(go.Scatter(x=vx,y=vy,connectgaps=False,line=dict(color='#f5b94c',width=1.4),
-            name='VWAP',hoverinfo='skip'),row=1,col=1)
-    if volume:
-        fig.add_trace(go.Bar(x=x,width=WINDOWS[window]*800,y=frame.volume,marker_color=colors,opacity=.68,name='Khối lượng',
-            text=times,textposition='none',hovertemplate='%{text}<br>KL %{y:.8f}<extra></extra>'),row=2,col=1)
-    price=frame.close.iloc[-1]
-    fig.add_hline(y=price,line_dash='dot',line_color=colors[-1],line_width=1,row=1,col=1)
-    fig.add_annotation(x=1,y=price,xref='paper',yref='y',text=f'{price:,}',showarrow=False,
-                       bgcolor=colors[-1],font_color='#081421',xanchor='left',borderpad=3)
-    fig.update_layout(height=550,margin=dict(l=12,r=100,t=16,b=36),paper_bgcolor='#101622',
-        plot_bgcolor='#101622',font_color='#bcc9dc',showlegend=False,dragmode='pan',
-        hovermode='x',hoverdistance=50,hoverlabel_bgcolor='#24334b',
-        uirevision=f"{symbol}-{window}-{volume}-{st.session_state.get('view',0)}",
-        xaxis_rangeslider_visible=False)
-    fig.update_xaxes(type='date',range=[x[max(0,n-72)]-step,x[-1]+3*step],
-        tickformat='%H:%M:%S<br>%d/%m',tickangle=0,tickfont_size=10,gridcolor='#202a39',showspikes=True,
-        spikemode='across',spikesnap='cursor',spikethickness=1,spikecolor='#94a3b8')
-    fig.update_yaxes(side='right',gridcolor='#202a39',zeroline=False,showspikes=True,
-        spikesnap='cursor',spikemode='across',spikethickness=1,spikecolor='#94a3b8')
-    points=list(sentiment_points(news,rows)) if show_sentiment else []
-    if points:  # NIII-4: kéo khung nhìn mặc định về tới tin sớm nhất để thấy được điểm sentiment
-        # Dùng x[i] và mép phải sẵn có nên đúng cả khi trục x là số thứ tự lẫn thời gian thật (NIII-3).
-        oldest=min(v['at'] for _,v in points)
-        first=max(0,min(n-72,int((frame.time<=oldest).sum())-5))
-        fig.update_xaxes(range=[x[first],fig.layout.xaxis.range[1]])
-        fig.update_layout(margin_l=40)  # đủ chỗ cho nhãn trục FinBERT bên trái
-        axis='y3' if volume else 'y2'
-        fig.add_trace(go.Scatter(x=[v['at'].astimezone(VN).replace(tzinfo=None) for _,v in points],y=[v['number'] for _,v in points],
-            text=[v['at'].astimezone(VN).strftime('%d/%m %H:%M:%S') for _,v in points],
-            hovertemplate='%{text} GMT+7<br>FinBERT %{y:+.2f}<extra></extra>',
-            name='FinBERT',mode='lines+markers',line=dict(color='#bc92ff',width=2),
-            marker_size=8,yaxis=axis))
-        fig.update_layout(**{'yaxis'+axis[1:]:dict(overlaying='y',side='left',
-            range=[-1.05,1.05],fixedrange=True,showgrid=False,zeroline=False,
-            tickvals=[-1,-.5,0,.5,1],color='#bc92ff')})
-    with st.container(border=True):
-        if show_sentiment:
-            st.caption('🟣 FinBERT · Trục trái từ −1 đến +1 · Mỗi điểm là một tin, nối theo giờ đăng' if points else 'Chưa có tin trùng thời gian với các nến đang lưu.')
-        st.plotly_chart(fig,width='stretch',key='ohlcv_chart',theme=None,
-                    config=dict(scrollZoom=True,displaylogo=False))
-        st.caption(f'{len(rows)} nến · {received} bản tin hợp lệ · {rejected} bản tin bị loại · Giờ cuối: {end.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).isoformat()}')
-    panels(news,alerts)
-    with st.expander('Dữ liệu nến'):
-        st.dataframe(frame.drop(columns=['window_start']).rename(columns={'time':'Giờ Việt Nam'}),width='stretch')
+    if live.error: st.warning('Mất kết nối Redpanda, đang tự kết nối lại. Các nến cũ được giữ nguyên. '+live.error,icon=':material/cloud_off:')
+    if signals.error: st.warning('Mất kết nối luồng tin và cảnh báo, đang tự kết nối lại. '+signals.error,icon=':material/cloud_off:')
+    if not live.thread.is_alive(): st.error('Bộ đọc dữ liệu đã dừng. Mở Cài đặt và bấm Kết nối lại.',icon=':material/error:')
+    left,right=st.columns([1,2.7])
+    with left:
+        coin_panel(window)
+        latency_panel(window)
+    with right:
+        with st.container(key='gia'):
+            if rows: price_panel(symbol,window,rows)
+            else: st.html(f'<p class="to" style="font-size:2.4rem;font-weight:800;margin:0">Chưa có nến {KHUNG[window]} của {COINS[symbol]}</p><p style="margin:.5rem 0 0;color:#C6D2E2">Kiểm tra Redpanda, producer.py và job Flink đã chạy chưa. Dashboard không hiển thị giá giả.</p>')
+        if rows: frame=chart_panel(symbol,window,rows,news,alerts)
+        else:
+            other=[KHUNG[w] for w in WINDOWS if live.store.snapshot(symbol,w)[0]]
+            hint=f'Đang có nến {", ".join(other)}, bấm để xem.' if other else 'Hai khung còn lại cũng chưa có nến.'
+            with st.container(key='bieudo',height='stretch'):
+                st.segmented_control('Khung nến',list(WINDOWS),format_func=KHUNG.get,key='window',required=True,on_change=ve_moi_nhat)
+                st.html(f'<div class="trong"><b>Biểu đồ sẽ hiện khi có nến đầu tiên</b>{hint}</div>')
+                st.html('''<div class="trong"><b>Cần chạy ba phần này để có dữ liệu</b><ol>
+                  <li>Redpanda và cụm Flink: <code>docker compose up -d</code> rồi <code>docker compose -f part3/flink/docker-compose.yml up -d</code></li>
+                  <li>Job gom nến: <code>docker compose -f part3/flink/docker-compose.yml exec jobmanager flink run -d -py /opt/part3/flink/flink_ohlcv.py</code></li>
+                  <li>Nguồn giá: <code>python part3/producer.py</code></li></ol></div>''')
+    left,right=st.columns([1.65,1])
+    with left: news_panel(symbol,news,rows)
+    with right: alert_panel(symbol,alerts)
+    verify_panel(symbol)
+    with st.container(key='dulieu'),st.expander(f'Bảng dữ liệu {len(rows)} nến {KHUNG[window]} của {COINS[symbol]}',icon=':material/table_rows:'):
+        if rows: st.dataframe(frame.drop(columns=['window_start']).rename(columns={'time':'Giờ Việt Nam'}),width='stretch')
+        st.caption(f'Đã nhận {so(received,0)} nến hợp lệ. Đã loại {rejected} nến và {signals.store.rejected} tin hoặc cảnh báo không hợp lệ.')
 
 render()
