@@ -82,7 +82,7 @@ def test_leadlag_finds_next_hour_signal(tmp_path):
         pd.DataFrame({"symbol": "BTC/USD", "timestamp": hours.strftime("%Y-%m-%dT%H:%M:%SZ"), "close": close}) \
             .to_sql("ohlcv_1h", c, index=False)
     sent = tmp_path / "s.jsonl"
-    sent.write_text("\n".join(json.dumps({"symbols": ["BTC/USD"], "published_at": (h + pd.Timedelta(minutes=30)).isoformat(),
+    sent.write_text("\n".join(json.dumps({"title": "Bitcoin news", "symbols": ["BTC/USD"], "published_at": (h + pd.Timedelta(minutes=30)).isoformat(),
                                           "score": float(v), "label": "neutral"}) for h, v in zip(hours, s)))
     t = ll.leadlag(ll.hourly_sentiment(sent), ll.hourly_returns(db)).query("coin == 'Tất cả'").set_index("lag_gio")
     assert t.loc[1, "pearson"] > 0.9 and abs(t.loc[0, "pearson"]) < 0.2
@@ -134,3 +134,23 @@ def test_niii4_check_raw_counts_and_keeps_file(tmp_path):
     f.write_text("\n".join(ev.json.dumps({"news_id": i, "title": t, "published_at": a, "symbols": []}) for i, t, a in rows), encoding="utf-8")
     before = f.read_bytes()
     assert ev.check_raw(f) == (4, 1, 1, 1) and f.read_bytes() == before
+
+
+def test_companies_sharing_a_ticker_are_not_coins():
+    """35 trong 40 tin Litecoin cu la cua quy nha duong lao LTC Properties."""
+    for t in ("LTC Properties Reports 2026 Third Quarter Results", "Huntington Raises Price Target on LTC Properties", "SOL S.p.A. Dividend Ex-Date",
+              "Banca Akros Maintains 'Accumulate' Rating on SOL", "Voters in the City of Zug Approve Funding for ETH Learning Factory",
+              "BP Reportedly Transfers BTC Pipeline Operations to SOCAR"):
+        assert npd.match_coins(t) == [], t
+    assert npd.match_coins("SOL Strategies Announces Board of Directors Update") == ["SOL/USD"]
+    assert npd.match_coins("B. Riley Raises Price Target on Solana Company to $4") == ["SOL/USD"]
+    assert npd.match_coins("BlackRock Transfers 3,625 BTC and 20,598 ETH to Coinbase") == ["BTC/USD", "ETH/USD"]
+    # tin da luu bang luat cu: chi bo ten trung, giu ma do Alpaca gan
+    assert npd.drop_lookalikes("LTC Properties Buys Bitcoin", ["BTC/USD", "LTC/USD"]) == ["BTC/USD"]
+    assert npd.drop_lookalikes("Crypto rallies", ["ETH/USD"]) == ["ETH/USD"]
+
+
+def test_broken_message_does_not_stop_the_stream():
+    ok = {"news_id": "1", "title": "Bitcoin up"}
+    values = [b"khong phai json", b"[]", b"null", b'{"news_id": "2"}', b'{"news_id": "3", "title": null}', json.dumps(ok).encode()]
+    assert [r for r in map(snt.parse_raw, values) if r] == [ok]

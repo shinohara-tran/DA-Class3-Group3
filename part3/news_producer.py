@@ -19,8 +19,6 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dotenv import load_dotenv
-
 COINS = ["BTC/USD", "ETH/USD", "SOL/USD", "LTC/USD", "DOGE/USD"]
 # Alpaca News ghi ma crypto khong co dau "/": BTCUSD
 NEWS_SYMBOLS = {c.replace("/", ""): c for c in COINS}
@@ -40,6 +38,11 @@ DOGE_CRYPTO = re.compile(r"\b(?:crypto\w*|coins?|tokens?|memecoins?|meme\s+coins
                          r"coinbase|robinhood|price|rall(?:y|ies)|surges?|soars?|jumps?|slides?|plunges?|bitcoin|BTC|XRP|SHIB)\b", re.I)
 DOGE_GOV = re.compile(r"government|\bfederal\b|\bagenc(?:y|ies)\b|\bcuts?\b|\blayoffs?\b|\bcongress\b|"
                       r"\bwhite\s+house\b|\bpentagon\b|\bIRS\b|\bspending\b|\bcontracts?\b", re.I)
+# Ten trung ma coin nhung khong phai coin: 35 trong 40 tin "Litecoin" cu that ra la cua quy nha duong lao LTC Properties.
+# Xoa ten nay khoi tieu de truoc khi tim coin.
+LOOKALIKE = re.compile(r"\b(?:(?-i:LTC)\s+Properties|long[- ]term\s+care\s+\(LTC\)|(?-i:SOL)\s+(?:S\.?p\.?A\b|Group\b)|(?-i:SOL)-X\b|Shinhan\s+(?-i:SOL)\b|"
+                       r"(?:ratings?|price\s+target|estimates)\s+(?:on|for)\s+(?-i:SOL|LTC)\b|NYSE:\s*(?:LTC|SOL)\b|Solana\s+(?:IOCG|copper)\b|"
+                       r"(?-i:ETH)\s+(?:Z(?:u|\u00fc)rich|Learning)\b|London\s+(?-i:BTC)\s+Company|(?-i:BTC)\s+pipeline\b)", re.I)
 TOPIC = "news.raw"
 DEFAULT_OUT = Path("data/raw/news_raw.jsonl")
 
@@ -63,10 +66,16 @@ def now_utc_str() -> str:
 
 
 def match_coins(title: str) -> list[str]:
+    title = LOOKALIKE.sub(" ", title)
     coins = [c for c, kw in KEYWORDS.items() if kw.search(title)]
     if DOGE_TICKER.search(title) and DOGE_CRYPTO.search(title) and not DOGE_GOV.search(title):
         coins.append("DOGE/USD")
     return coins
+
+
+def drop_lookalikes(title: str, symbols: list[str]) -> list[str]:
+    """Loc lai tin da luu hoac da cham bang luat cu: bo coin chi co mat vi trung ten."""
+    return [s for s in symbols if s in match_coins(title)] if LOOKALIKE.search(title) else list(symbols)
 
 
 def is_english(title: str) -> bool:
@@ -192,6 +201,7 @@ def main() -> int:
     ap.add_argument("--no-kafka", action="store_true", help="Chi ghi file, khong gui Redpanda")
     args = ap.parse_args()
 
+    from dotenv import load_dotenv
     load_dotenv()
     key, secret = os.getenv("ALPACA_API_KEY", "").strip(), os.getenv("ALPACA_SECRET_KEY", "").strip()
     if not key or not secret or key.startswith("your_"):

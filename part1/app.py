@@ -740,7 +740,7 @@ def main():
         if samples:
             st.pills("Đưa một tên lên bản đồ", samples, key="mau_tinh_huong", on_change=use_sample, args=("mau_tinh_huong",))
     if state.pop("cuon", False):
-        st.html(f"<script>/*{escape(typed[:30])}*/document.querySelector('[data-testid=stMain]').scrollTo({{top:0,behavior:'smooth'}})</script>", unsafe_allow_javascript=True)
+        st.html(f"<script>/*{hash(typed)}*/document.querySelector('[data-testid=stMain]').scrollTo({{top:0,behavior:'smooth'}})</script>", unsafe_allow_javascript=True)
 
 
 if __name__ == "__main__":

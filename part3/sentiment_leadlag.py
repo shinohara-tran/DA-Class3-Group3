@@ -16,17 +16,23 @@ Dau ra:
 
 import argparse
 import sqlite3
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
+sys.path.insert(0, str(Path(__file__).parent))
+from news_producer import drop_lookalikes  # noqa: E402
+
 LAGS = range(-3, 4)
 
 
 def hourly_sentiment(sent_path: Path) -> pd.DataFrame:
     df = pd.read_json(sent_path, lines=True)
+    df["symbols"] = [drop_lookalikes(t, s) for t, s in zip(df["title"], df["symbols"])]
+    df = df[df["symbols"].str.len() > 0]
     df = df.explode("symbols").rename(columns={"symbols": "symbol"})
     df["hour"] = pd.to_datetime(df["published_at"], utc=True).dt.floor("h")
     g = df.groupby(["symbol", "hour"])

@@ -61,6 +61,15 @@ def score_file(path: Path, out: Path, classify, batch: int = 256) -> int:
     return len(todo)
 
 
+def parse_raw(value: bytes) -> dict | None:
+    """Ban tin news.raw hop le, None neu hong: mot ban tin loi khong duoc lam dung ca luong cham diem."""
+    try:
+        raw = json.loads(value)
+        return raw if raw["news_id"] and raw["title"].strip() else None
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
 def stream(classify, bootstrap: str) -> None:
     from confluent_kafka import Consumer, Producer
 
@@ -78,14 +87,16 @@ def stream(classify, bootstrap: str) -> None:
                     log.error("Loi doc %s: %s", IN_TOPIC, m.error())
             if not good:
                 continue
-            raws = [json.loads(m.value()) for m in good]
-            for raw, probs in zip(raws, classify([r["title"] for r in raws])):
+            raws = [r for r in (parse_raw(m.value()) for m in good) if r]
+            if len(raws) < len(good):
+                log.warning("Bo qua %d ban tin hong trong %s", len(good) - len(raws), IN_TOPIC)
+            for raw, probs in zip(raws, classify([r["title"] for r in raws]) if raws else []):
                 msg = to_sentiment(raw, probs)
                 producer.produce(OUT_TOPIC, key=msg["news_id"].encode(),
                                  value=json.dumps(msg, ensure_ascii=False).encode("utf-8"))
                 log.info("[%s %+.2f] %s", msg["label"], msg["score"], msg["title"][:80])
-            producer.flush(10)
-            consumer.commit(asynchronous=False)  # chi commit sau khi da gui xong ket qua
+            if producer.flush(10) == 0:
+                consumer.commit(asynchronous=False)  # chi commit sau khi da gui xong ket qua
     except KeyboardInterrupt:
         log.info("Dung")
     finally:

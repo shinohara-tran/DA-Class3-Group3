@@ -238,9 +238,12 @@ def translate_to_english(question, model=None, ollama_url=None):
         return question  # không dịch được thì vẫn tìm bằng câu gốc
     return text.splitlines()[0].strip().strip('"') if text else question
 
-# Hỏi nguyên nhân tăng giảm: thêm cách viết của phần phân tích trong báo cáo thì mới tìm trúng, thay vì trúng bảng số.
-CAUSE = re.compile(r'\b(?:why|drove|drives?|driven|caused?|reasons?|factors?|explain|contribut\w+)\b.*\b(?:revenues?|sales|income|profits?|margins?|loss(?:es)?|money|growth|earnings)\b', re.I)
-REPORT_WORDING = ' increased decreased compared to prior year primarily due to driven by'
+# Người hỏi và báo cáo dùng chữ khác nhau: thêm cách viết của báo cáo vào câu dùng để tìm, mô hình vẫn đọc câu hỏi gốc.
+WORDING = (
+    (re.compile(r'\b(?:why|drove|drives?|driven|caused?|reasons?|factors?|explain|contribut\w+)\b.*\b(?:revenues?|sales|income|profits?|margins?|loss(?:es)?|money|growth|earnings)\b', re.I),
+     ' increased decreased compared to prior year primarily due to driven by'),
+    (re.compile(r'\bgeopolitic', re.I), ' political tension military conflicts between governments'),
+)
 
 def smart_retrieve(question, k=5, method='sparse_dense', api_url=None, model=None, ollama_url=None, years=()):
     """NII-1: dịch câu hỏi sang tiếng Anh, lọc theo công ty; câu so sánh thì lấy đoạn riêng cho từng công ty.
@@ -255,7 +258,7 @@ def smart_retrieve(question, k=5, method='sparse_dense', api_url=None, model=Non
     per_company = len(tickers) >= 2 and bool(COMPARE.search(question))
     groups = [(t, y) for t in ([[t] for t in tickers] if per_company else [tickers]) for y in (years or [None])]
     # Làm tròn lên để các nhóm có số đoạn bằng nhau (k=3, 2 công ty: mỗi bên 2 đoạn).
-    search = query + REPORT_WORDING if CAUSE.search(query) else query
+    search = query + ''.join(words for asked, words in WORDING if asked.search(query))
     find = lambda group: retrieve(search, -(-k//len(groups)), method, api_url, *group)
     if len(groups) > 1:  # mỗi công ty, mỗi năm là một lần tìm riêng: chạy cùng lúc
         with ThreadPoolExecutor(4) as pool:

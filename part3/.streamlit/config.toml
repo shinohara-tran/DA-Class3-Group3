@@ -1,5 +1,6 @@
 # Giao dien rieng cua dashboard Phan III. Streamlit doc file nay vi no nam canh dashboard.py.
 [server]
+address = "localhost"  # chi mo tren may nay, khong cho may khac cung Wi-Fi truy cap
 enableStaticServing = true
 
 [client]

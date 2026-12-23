@@ -1,5 +1,6 @@
 # Giao dien rieng cua app Phan I, cung bo mau va font voi Phan II va III.
 [server]
+address = "localhost"  # chi mo tren may nay, khong cho may khac cung Wi-Fi truy cap
 enableStaticServing = true
 
 [client]

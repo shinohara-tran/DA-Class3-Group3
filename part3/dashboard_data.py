@@ -167,7 +167,8 @@ class SignalStore:
             if not math.isfinite(score):
                 raise ValueError
             if news:
-                symbols = set(value['symbols']).intersection(SYMBOLS)
+                from news_producer import drop_lookalikes  # tin đã chấm bằng bộ lọc cũ vẫn còn trong topic
+                symbols = set(drop_lookalikes(value['title'],value['symbols'])).intersection(SYMBOLS)
                 key = str(value['news_id'])
                 link = urlsplit(value['url'])
                 if (abs(score)>1 or not symbols or not value['title'].strip()

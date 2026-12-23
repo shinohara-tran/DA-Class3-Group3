@@ -13,8 +13,12 @@ import argparse
 import csv
 import json
 import random
+import sys
 from collections import defaultdict
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from news_producer import drop_lookalikes  # noqa: E402
 
 RAW = Path("data/raw/news_raw.jsonl")
 LABELS = Path("data/labels/sentiment_labels_100.csv")
@@ -54,7 +58,8 @@ def read_labels(path: Path) -> list[dict]:
         raise SystemExit(f"{len(bad)} dong chua gan nhan hop le (positive/neutral/negative), vi du: {bad[:5]}")
     for r in rows:
         r["label"] = r["label"].strip().lower()
-    return rows
+    # Mau lay truoc khi sua bo loc co ca tin ve LTC Properties, SOL S.p.A...: khong phai tin crypto nen khong tinh diem
+    return [r for r in rows if drop_lookalikes(r["title"], r["symbols"].split())]
 
 
 def predict(model: str, titles: list[str]) -> list[str]:

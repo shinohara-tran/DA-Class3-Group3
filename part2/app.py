@@ -320,4 +320,4 @@ def score_panel():
 
 score_panel()
 if state.pop('cuon',False):
-    st.html(f"<script>/*{len(state.da_hoi)}{escape(question[:20])}*/document.querySelector('.st-key-traloi').scrollIntoView({{behavior:'smooth',block:'start'}})</script>",unsafe_allow_javascript=True)
+    st.html(f"<script>/*{len(state.da_hoi)}{hash(question)}*/document.querySelector('.st-key-traloi').scrollIntoView({{behavior:'smooth',block:'start'}})</script>",unsafe_allow_javascript=True)
