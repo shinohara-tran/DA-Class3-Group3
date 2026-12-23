@@ -1,5 +1,6 @@
 """NI-2, NI-4: kiểm tra xác thực tên và lựa chọn mô hình. Chạy: pytest -q part1/test_app.py"""
 import sys
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -102,3 +103,28 @@ def test_labels_stay_in_frame_and_apart():
         assert abs(a[0] - mid) + 4.6 * len(texts[i]) <= 155
         for j in range(i):
             assert abs(a[1] - at[j][1]) >= 22 or abs(a[0] - at[j][0]) >= 4.6 * (len(texts[i]) + len(texts[j]))
+
+
+@pytest.mark.parametrize("raw,clean", [
+    (unicodedata.normalize("NFD", "Trần Minh Hoàng"), "Trần Minh Hoàng"),
+    ("Conan O’Brien", "Conan O'Brien"),
+    ("Nguyễn,Văn A", "Nguyễn Văn A"),
+    ("Đỗ Nhung (Lan)", "Đỗ Nhung Lan"),
+    ("Nguyễn\u200bVăn A", "Nguyễn Văn A"),
+])
+def test_same_name_typed_differently(raw, clean):
+    assert app.validate_name(raw)[0] == clean
+
+
+def test_cached_model_needs_no_network(monkeypatch):
+    """Đã tải rồi thì không hỏi mạng nữa; chưa có mới tải."""
+    calls = []
+
+    def download(repo, file, local_files_only=False):
+        calls.append(local_files_only)
+        if local_files_only and file == "chua_co":
+            raise app.LocalEntryNotFoundError("chưa có")
+        return file
+    monkeypatch.setattr(app, "hf_hub_download", download)
+    assert app.fetch("m", "da_co") == "da_co" and calls == [True]
+    assert app.fetch("m", "chua_co") == "chua_co" and calls == [True, True, False]
