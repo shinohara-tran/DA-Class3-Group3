@@ -1,9 +1,11 @@
 """II05 + U03: streamlit run part2/app.py"""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 from html import escape
 import os
 from pathlib import Path
 import re
+import time
 import streamlit as st
 from rag import COMPANIES, ask, find_tickers
 
@@ -35,6 +37,11 @@ state.setdefault('da_hoi',[])
 
 def so(seconds):
     return f'{seconds:.1f}'.replace('.',',')
+
+@st.cache_resource
+def nen():
+    """Mô hình chạy ở luồng nền: bấm nút khác trong lúc chờ không làm mất câu hỏi. Một luồng vì máy chỉ đủ sức chạy một câu."""
+    return ThreadPoolExecutor(1)
 
 @st.cache_resource
 def tokenizer():
@@ -122,31 +129,39 @@ with st.container(key='dau',horizontal=True,vertical_alignment='center',horizont
         periods = st.toggle('Chuẩn hóa số và năm, lọc đúng năm',True,
             help='"FY23", "năm tài chính 2023", "383,3 tỷ USD" được đưa về một cách viết; câu có năm chỉ tìm trong báo cáo năm đó. Câu hỏi theo quý chưa được lọc.')
 
+ban = 'viec' in state or state.get('chay',False)  # đang chạy thì khóa nút hỏi, tránh gửi trùng
 left,right = st.columns([1.9,1])
 with left.container(key='hoi',height='stretch'):
     question = st.text_area('Câu hỏi của bạn',key='cau_hoi',height='stretch',placeholder='Hỏi bằng tiếng Việt hoặc tiếng Anh, nhớ ghi công ty và năm')
     st.pills('Đổi sang công ty khác',list(TEN),format_func=TEN.get,key='cong_ty',on_change=doi_cong_ty)
-    st.button('Tìm và trả lời',key='gui',icon=':material/search:',on_click=gui,width='stretch')
+    st.button('Tìm và trả lời',key='gui',icon=':material/search:',on_click=gui,width='stretch',disabled=ban)
 with right.container(key='mau',height='stretch'):
     st.html('<h2 class="o-ten">Câu hỏi mẫu</h2><p class="nho">Bấm một câu để hỏi ngay</p>')
     group = st.segmented_control('Nhóm câu mẫu',list(MAU),default='Số liệu',required=True,label_visibility='collapsed')
     for sample in MAU[group]:
-        st.button(sample,key='mau_'+sample,on_click=hoi_mau,args=(sample,),width='stretch')
+        st.button(sample,key='mau_'+sample,on_click=hoi_mau,args=(sample,),width='stretch',disabled=ban)
 
-khung = st.empty()
 if state.pop('chay',False):
     state.pop('answer',None)
     state.loi = validate_question(question)
-    if not state.loi:
-        with khung.container(key='dangcho'):
-            st.html(f'<h2 class="o-ten">Đang tìm và viết câu trả lời</h2><p class="cau">{escape(question)}</p><div class="cho" role="progressbar" aria-label="Đang chạy"><i></i></div>'
-                    '<p class="nho">Mô hình chạy ngay trên máy này, thường mất từ vài giây tới hơn một phút.</p><div class="xuong"><i style="width:92%"></i><i style="width:84%"></i><i style="width:55%"></i></div>')
+    if state.loi: st.rerun()  # mở khóa các nút
+    state.viec = (question,time.time(),nen().submit(ask,question,k,method,smart=smart,periods=periods))
+
+@st.fragment(run_every=1)
+def waiting_panel():
+    asked,start,job = state.viec
+    if job.done():
+        del state.viec
         try:
-            state.answer = ask(question,k,method,smart=smart,periods=periods)
+            state.answer = job.result()
             state.da_hoi = [state.answer]+[a for a in state.da_hoi if a.question!=state.answer.question][:7]
-            state.cuon = True
         except (RuntimeError,ValueError) as exc:
             state.loi = str(exc)
+        state.cuon = True
+        st.rerun()
+    with st.container(key='dangcho'):
+        st.html(f'<h2 class="o-ten">Đang tìm và viết câu trả lời</h2><p class="cau">{escape(asked)}</p><div class="cho" role="progressbar" aria-label="Đang chạy"><i></i></div>')
+        st.html(f'<p class="nho">Đã chạy {time.time()-start:.0f} giây. Mô hình chạy ngay trên máy này, thường mất từ vài giây tới hơn một phút.</p>')
 
 def answer_panel(result):
     if result.status == 'answered': title,tone = 'Trả lời có trích nguồn','xanh'
@@ -193,21 +208,22 @@ def source_panel(result):
         format_func=lambda i:f'{i} được trích' if i in cited else i,key=f'doan_{id(result)}')
     source = by_id[pick]
     st.html(f'''<div class="dn"><b>{escape(source.company)}</b><span>{escape(source.form)}, {escape(str(source.period))}</span></div><p class="nho">{escape(source.section)}</p>''')
-    st.html(f'<div class="van{" thap" if len(said)<=200 else ""}" tabindex="0">{marked[pick]}</div>')
+    st.html(f'<div class="van{" thap" if len(said)<=500 else ""}" tabindex="0">{marked[pick]}</div>')
     st.html(f"<script>/*{id(result)}{pick}*/setTimeout(()=>{{const m=document.querySelector('.van mark'),v=document.querySelector('.van');if(v)v.scrollTop=m?m.offsetTop-40:0}},150)</script>",unsafe_allow_javascript=True)
 
-if state.get('loi'):
-    with khung.container(key='traloi'):
+if 'viec' in state:
+    waiting_panel()
+elif state.get('loi'):
+    with st.container(key='traloi'):
         st.html(f'<span class="ket vang">Chưa trả lời được</span><p class="chu ngan">{escape(state.loi)}</p>')
 elif 'answer' in state:
     result = state.answer
-    with khung.container():
-        if result.sources:
-            left,right = st.columns([1.35,1])
-            with left.container(key='traloi',height='stretch'): answer_panel(result)
-            with right.container(key='nguon',height='stretch'): source_panel(result)
-        else:
-            with st.container(key='traloi'): answer_panel(result)
+    if result.sources:
+        left,right = st.columns([1.35,1])
+        with left.container(key='traloi',height='stretch'): answer_panel(result)
+        with right.container(key='nguon',height='stretch'): source_panel(result)
+    else:
+        with st.container(key='traloi'): answer_panel(result)
 if len(state.da_hoi)>1:
     with st.container(key='dahoi'):
         st.html('<h2 class="o-ten">Đã hỏi trong lần mở này</h2><p class="nho">Bấm để xem lại, không phải chờ chạy lại</p>')

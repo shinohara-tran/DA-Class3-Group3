@@ -5,12 +5,12 @@ Only retrieved full_text is passed as evidence. No direct-answer shortcut.
 from __future__ import annotations
 import argparse
 from dataclasses import asdict, dataclass, field, replace
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
 import re
 import time
-import urllib.error
 import urllib.request
 
 try:
@@ -24,7 +24,7 @@ def request_json(url, payload=None, timeout=180):
     try:
         with urllib.request.urlopen(req, timeout=timeout) as response:
             return json.load(response)
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+    except (OSError, HTTPException, json.JSONDecodeError) as exc:  # URLError, hết giờ, dịch vụ ngắt giữa chừng
         raise RuntimeError(f'Không kết nối được dịch vụ tại {url.split("/api/")[0]}. Kiểm tra dịch vụ và cấu hình.') from exc
 
 @dataclass
