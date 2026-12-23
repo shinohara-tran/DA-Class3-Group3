@@ -17,7 +17,18 @@ Người làm: Trần Hoàng. Code: `part2/rag.py`, `part2/app.py`. Test: `pytes
 | Q07 so sánh Eli Lilly và JPMorgan | 0 | 2 |
 | Q09 hỏi bằng tiếng Việt | 0 | 1 |
 
-Điểm từng câu: `part2/evidence/NII1_cham_diem.csv`. Câu trả lời và nguồn: `part2/evidence/NII1_ket_qua_day_du.json`. Tám câu còn lại không đổi điểm.
+Câu trả lời và nguồn: `part2/evidence/NII1_ket_qua_day_du.json`. Tám câu còn lại không đổi điểm.
+
+## Đo lại bản nộp (24/12/2026, k = 4, đủ mọi cải tiến)
+
+| | Trước | Sau NII-1 | Bản nộp |
+|---|---|---|---|
+| Điểm | 7/20 | 10/20 | 15/20 |
+| Trích nguồn đúng | 4/9 | 6/9 | 9/9 |
+
+Lần chạy ngày 24/12 (`part2/evidence/U06_lan_chay_24_12.json`) được 14/20 và 8/9. Riêng Q02, mô hình đọc đủ bảng doanh thu của Apple mà vẫn chọn Services là nhóm lớn nhất. Sau đó phép so sánh được giao cho chương trình (`largest_part` trong `part2/rag.py`), thử lại trên đúng các đoạn của lần chạy đó thì ra iPhone, nên Q02 tính 2 điểm. Các câu khác giữ điểm của lần chạy.
+
+Điểm và nhận xét từng câu: `part2/evidence/NII1_cham_diem.csv`. Câu phải nhờ mô hình viết mất 7,5 đến 23,4 giây; câu tra bảng số liệu gần như tức thì.
 
 | | Tắt NII-1 | Bật NII-1 |
 |---|---|---|
@@ -26,7 +37,7 @@ Người làm: Trần Hoàng. Code: `part2/rag.py`, `part2/app.py`. Test: `pytes
 
 ## Hạn chế
 
-- Q02, Q05, Q08 vẫn chưa đúng vì đoạn tìm được thiếu thông tin cần thiết.
+- Năm câu còn 1/2 điểm vì thiếu ý (Q01, Q04, Q06, Q08, Q09). Q04 còn ghi nhầm chức danh của Elon Musk. Ở Q06 và Q08, đoạn tìm được có ý cần nêu nhưng mô hình bỏ qua.
 - Q09 chưa nêu tên AWS và Google.
-- Điểm do Claude chấm theo đáp án II06 và cách chấm II07, nhóm cần duyệt lại. Số đo lấy trước khi ghép bộ lọc NII-4.
+- Điểm do Claude chấm theo đáp án II06 và cách chấm II07, nhóm cần duyệt lại.
 - Câu chữ có thể khác nhau giữa các lần chạy, nên ảnh không trùng từng chữ với file kết quả.

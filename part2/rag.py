@@ -306,6 +306,42 @@ def whole_table(row, search):
             return '\n'.join([head, '', *lines[start:][-8:], body])
     return row['full_text'].strip()
 
+PLACES = re.compile(r'\b(?:U\.S\.|United States|China|Taiwan|Singapore|Japan|Europe|EMEA|Asia|Americas|North America|International|countries|Rest of (?:the )?world)', re.I)
+
+def largest_part(query, sources, ticker, year, vietnamese):
+    """Câu "nhóm nào đóng góp doanh thu nhiều nhất": mô hình 3B đọc đủ bảng vẫn chọn nhầm Services thay vì iPhone, nên so sánh bằng máy.
+    Chỉ nhận bảng có các dòng cộng lại đúng bằng dòng tổng; không có bảng như vậy thì trả None để mô hình đọc."""
+    if not re.search(r'\b(?:most|largest|biggest|highest)\b', query, re.I) or not re.search(r'\b(?:revenues?|sales)\b', query, re.I) or facts.OPEN.search(normalize_text(query)):
+        return None
+    by_place = bool(re.search(r'\b(?:regions?|country|countries|geograph\w+)\b', query, re.I))
+    if not by_place and (not re.search(r'\b(?:products?|categor(?:y|ies))\b', query, re.I) or re.search(r'\bsegments?\b', query, re.I)):
+        return None  # bộ phận kinh doanh (segment) là cách chia khác: Amazon chia Bắc Mỹ, Quốc tế, AWS
+    best = None
+    for source in sources:
+        parts = []
+        for line in source.text.split('\n'):
+            m = TABLE_ROW.match(line) and re.match(rf'(.+?): .*?{year} = \$?([\d,.]+);?.*Unit: millions', line)
+            if not m:
+                parts = []
+                continue
+            name, value = m[1].split(' (')[0], float(m[2].rstrip('.').replace(',', ''))
+            if re.match(r'(?:total|consolidated)\b', name, re.I):
+                fits = len(parts) > 1 and abs(sum(v for _, v in parts) - value) < 1 and value == facts.lookup(ticker, 'revenue', year)[0]
+                if fits and by_place == bool(PLACES.search(parts[0][0])) and len(parts) > len(best[1] if best else ()):
+                    best = source.id, sorted(parts, key=lambda p: (bool(re.match('other|rest of', p[0], re.I)), -p[1])), value  # "Other countries" là dòng gộp, xếp cuối
+                parts = []
+            else:
+                parts.append((name, value))
+    if not best:
+        return None
+    source, parts, total = best
+    money = lambda v: f'{facts.show(v, "revenue", ticker, vietnamese)} ({facts.show(v/total*100, "net_margin", ticker, vietnamese)})'
+    whole = facts.show(total, 'revenue', ticker, vietnamese)
+    (top, a), (second, b) = parts[:2]
+    text = (f'Tổng doanh thu của {NAMES[ticker]} năm tài chính {year} là {whole}. {top} đóng góp nhiều nhất: {money(a)}. Đứng thứ hai là {second}: {money(b)}.' if vietnamese else
+            f"{NAMES[ticker]}'s total revenue in fiscal year {year} was {whole}. {top} contributed the most: {money(a)}. {second} came second: {money(b)}.")
+    return text, [source], 'answered'
+
 _checked = set()  # địa chỉ dịch vụ tìm kiếm đã kiểm tra đúng kho, khỏi hỏi lại ở mỗi lần tìm
 
 def check_backend(base):
@@ -549,7 +585,10 @@ def ask(question, k=5, method='sparse_dense', smart=True, periods=True, progress
         on_text = lambda text: progress.__setitem__('text', text)
     llm = options.get('model'), options.get('ollama_url')
     check = figure_check(query) if periods and smart and mode != 'per_company' else None
-    if mode == 'per_company':
+    computed = largest_part(query, sources, tickers[0], years[0], needs_translation(question)) if len(tickers) == len(years) == 1 else None
+    if computed:
+        text, citations, status = computed
+    elif mode == 'per_company':
         text, citations, status = generate_per_company(query, sources, tickers, *llm, on_text)
     else:
         text, citations, status = generate(check[0] if check else query, sources, *llm, on_text)
@@ -557,7 +596,7 @@ def ask(question, k=5, method='sparse_dense', smart=True, periods=True, progress
             figure_note = compare_figure(text, check[1])
     answer_en = ''
     # Câu chỉ hỏi một con số thì không dịch: dịch con số trần, model bịa thêm chữ.
-    if status == 'answered' and not check and needs_translation(question) and query != question:  # model 3B viết thẳng tiếng Việt hay vỡ chữ: trả lời tiếng Anh rồi dịch
+    if status == 'answered' and not check and not computed and needs_translation(question) and query != question:  # model 3B viết thẳng tiếng Việt hay vỡ chữ: trả lời tiếng Anh rồi dịch
         translated = translate_answer(text, question, *llm, on_text)
         if translated != text:
             answer_en, text = text, translated

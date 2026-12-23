@@ -63,7 +63,7 @@ def test_question_shows_answer_and_marks_number_in_cited_source(app):
     finish(at.button(key="gui").click().run())
     assert not at.exception and len(calls) == 1
     text = page(at)
-    assert "<mark>$383,285</mark>" in text and "10/20" in text  # mo san doan duoc trich (S2)
+    assert "<mark>$383,285</mark>" in text and "15/20" in text  # mo san doan duoc trich (S2)
     assert "&lt;b&gt;" in text and "<b>Total" not in text  # chu trong bao cao khong thanh the HTML
     at.run()
     assert len(calls) == 1  # ve lai trang khong hoi lai mo hinh

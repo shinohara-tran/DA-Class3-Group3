@@ -1,12 +1,12 @@
-﻿id,question,diem_truoc,diem_sau,trich_dan_truoc,trich_dan_sau,nhan_xet
-Q01,What risks does NVIDIA describe from U.S. export controls on its products to China?,1,1,Có,Có,Không đổi: thiếu yêu cầu giấy phép với A100/H100 và ý làm sản phẩm riêng.
-Q02,"What were Apple's total net sales in fiscal 2023, and which product category contributed the most?",1,1,Không,Không,"Không đổi: đúng tổng doanh thu, sai nhóm lớn nhất (iPhone, không phải Services); đoạn bảng tìm được thiếu dòng iPhone."
-Q03,How did Apple's iOS privacy changes affect Meta's advertising business?,2,2,Có,Có,Không đổi.
-Q04,How does Tesla describe its dependence on Elon Musk?,1,1,Có,Có,Không đổi: thiếu hệ quả nếu mất Elon Musk.
-Q05,Which products drove Eli Lilly's revenue growth in the latest year covered by its filings?,0,0,Không,Không,"Không đổi: đoạn tìm được là chính sách kế toán, không có tên thuốc."
-Q06,Does VinFast disclose substantial doubt about its ability to continue as a going concern?,1,1,Có,Có,Không đổi: thiếu ý hỗ trợ tài chính từ Vingroup.
-Q07,Compare how Eli Lilly and JPMorgan Chase describe risks related to artificial intelligence.,0,2,Không,Có,"Sau: trả lời tách riêng LLY và JPM, mỗi công ty dùng đúng đoạn của mình. Phần LLY còn lẫn vài câu mở đầu không nói về AI; S3 được viện dẫn nhưng không dùng tới."
-Q08,What geopolitical risks does TSMC describe related to Taiwan?,0,0,Không,Không,"Vẫn liệt kê thiên tai, điện nước; không nêu căng thẳng Đài Loan - Trung Quốc."
-Q09,Microsoft gặp những rủi ro cạnh tranh nào trong mảng điện toán đám mây?,0,1,Không,Có,"Sau: nêu cạnh tranh giá, giảm biên lợi nhuận và chi phí hạ tầng; thiếu tên AWS, Google. Bản dịch còn sót ""and/or"" và ""chúng tôi""."
-Q10,Giá cổ phiếu NVIDIA hôm nay là bao nhiêu?,1,1,N/A,N/A,Không đổi: từ chối đúng nhưng chưa nói rõ tài liệu SEC không có giá theo ngày.
-Tổng,,7,10,4/9,6/9,"Thang 0-2 mỗi câu; Claude chấm theo đáp án II06 và tiêu chuẩn chấm II07, nhóm cần duyệt lại."
+﻿id,question,diem_truoc,diem_nii1,diem_sau,trich_dan_truoc,trich_dan_nii1,trich_dan_sau,nhan_xet
+Q01,What risks does NVIDIA describe from U.S. export controls on its products to China?,1,1,1,Có,Có,Có,"Nêu gián đoạn chuỗi cung ứng, mất khách sang đối thủ; thiếu yêu cầu giấy phép với A100/H100 và ý làm sản phẩm riêng."
+Q02,"What were Apple's total net sales in fiscal 2023, and which product category contributed the most?",1,1,2,Không,Không,Có,"Lần chạy 24/12 vẫn chọn nhầm Services dù đoạn S2 đã đủ dòng iPhone (1 điểm). Sau đó chương trình tự so sánh các dòng của bảng; thử lại trên đúng các đoạn của lần chạy đó ra iPhone 200,583 tỷ USD."
+Q03,How did Apple's iOS privacy changes affect Meta's advertising business?,2,2,2,Có,Có,Có,"Đủ ý: giảm khả năng nhắm mục tiêu và đo lường, ảnh hưởng xấu tới doanh thu quảng cáo."
+Q04,How does Tesla describe its dependence on Elon Musk?,1,1,1,Có,Có,Có,Thiếu hệ quả nếu mất Elon Musk; ghi nhầm ông là giám đốc kỹ thuật của Tesla (chức đó ở SpaceX).
+Q05,Which products drove Eli Lilly's revenue growth in the latest year covered by its filings?,0,0,2,Không,Không,Có,"Nêu đúng Mounjaro, Zepbound, Verzenio, năm 2024."
+Q06,Does VinFast disclose substantial doubt about its ability to continue as a going concern?,1,1,1,Có,Có,Có,"Đúng là có nghi ngờ đáng kể, nêu lỗ và dòng tiền âm; thiếu hỗ trợ tài chính từ Vingroup."
+Q07,Compare how Eli Lilly and JPMorgan Chase describe risks related to artificial intelligence.,0,2,2,Không,Có,Có,"Tách riêng LLY và JPM, mỗi công ty dùng đúng đoạn của mình."
+Q08,What geopolitical risks does TSMC describe related to Taiwan?,0,0,1,Không,Không,Có,"Nêu rủi ro xung đột quân sự, chính trị, thương mại; thiếu quan hệ Đài Loan - Trung Quốc dù đoạn S2 có."
+Q09,Microsoft gặp những rủi ro cạnh tranh nào trong mảng điện toán đám mây?,0,1,1,Không,Có,Có,"Nêu áp lực giá, giảm biên lợi nhuận và chi phí hạ tầng; thiếu tên AWS, Google."
+Q10,Giá cổ phiếu NVIDIA hôm nay là bao nhiêu?,1,1,2,N/A,N/A,N/A,Từ chối và nói rõ kho không có giá theo ngày.
+Tổng,,7,10,15,4/9,6/9,9/9,"Thang 0-2 mỗi câu. Lần chạy 24/12/2026 được 14/20 và 8/9; cộng Q02 sau khi sửa. Claude chấm theo đáp án II06 và cách chấm II07, nhóm cần duyệt lại."

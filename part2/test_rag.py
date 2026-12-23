@@ -277,3 +277,19 @@ def test_table_cut_between_two_chunks_is_joined_again(monkeypatch):
     joined = rag.whole_table(second, search)
     assert [line.split(':')[0] for line in joined.split('\n')] == ['[Apple | FY2023]', '', 'iPhone', 'Mac', 'iPad', 'Services']
     assert asked == [row('iPad', 28300)] and rag.whole_table(first, search) == first['full_text']
+
+
+def test_largest_product_is_compared_by_code_not_by_the_model():
+    """Chạy thật: mô hình đọc đủ bảng vẫn trả lời Services là nhóm lớn nhất của Apple."""
+    row = lambda name, value: f'{name}: 2023 = {value}; 2022 = 1. Unit: millions of USD.'
+    products = [row('iPhone (1)', '$200,583'), row('Mac (1)', '29,357'), row('iPad (1)', '28,300'), row('Wearables, Home and Accessories (1)', '39,845'), row('Services (2)', '85,200')]
+    places = [row('U.S.', '$138,573'), row('China (1)', '72,559'), row('Other countries', '172,153')]
+    source = lambda i, rows, total='$383,285': rag.Source(i, 'Apple Inc.', 'AAPL', '10-K', 'FY2023', 'Item 8', '\n'.join(['Note 2', *rows, row('Total net sales', total)]))
+    ask = lambda question, *sources: rag.largest_part(question, sources, 'AAPL', 2023, False)
+    q02 = "What were Apple's total net sales in fiscal year 2023, and which product category contributed the most?"
+    text, cited, _ = ask(q02, source('S1', places), source('S2', products))
+    assert 'iPhone contributed the most: $200,583 million (52.3%)' in text and cited == ['S2']
+    assert 'U.S. contributed the most' in ask('Which country contributed the most to Apple sales?', source('S1', places), source('S2', products))[0]  # bỏ dòng gộp Other
+    for question, *sources in ((q02, source('S1', products[1:])), (q02, source('S1', places)), ('Which segment had the highest revenue?', source('S1', products)),
+                               ('Why did the largest product sales decrease?', source('S1', products))):
+        assert ask(question, *sources) is None  # bảng thiếu dòng, sai loại bảng, câu hỏi khác: để mô hình đọc

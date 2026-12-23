@@ -1,0 +1,1238 @@
+[
+  {
+    "id": "Q01",
+    "question": "What risks does NVIDIA describe from U.S. export controls on its products to China?",
+    "answer": "NVIDIA describes several risks from U.S. export controls on its products to China. These include the disruption of a significant portion of the company's supply and distribution chain, negatively impacting sales of products to markets outside China, such as the U.S. and Europe. Export controls may also negatively impact demand for NVIDIA's networking products used in servers containing its GPUs. The U.S. government may also impose export controls on NVIDIA's networking products, such as high-speed network interconnects, to limit the ability of downstream parties to create large clusters for frontier model training. Excessive or shifting export controls may encourage customers outside China and other impacted regions to 'design-out' certain U.S. semiconductors from their products to reduce compliance burden and risk, and to ensure they can serve markets worldwide. Such controls may also encourage overseas governments to request that customers purchase from NVIDIA's competitors rather than NVIDIA, harming the company's business, market position, and financial results. Excessive or shifting export controls may negatively impact demand for NVIDIA's products and services not only in China, but also in other markets, such as Europe, Latin America, and Southeast Asia.",
+    "citations": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "NVIDIA Corporation",
+        "ticker": "NVDA",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 1A. Risk Factors",
+        "text": "[NVIDIA Corporation (NVDA) | 10-K FY2024 | Section: Item 1A. Risk Factors]\n\nFor example, the USG has already imposed conditions to limit the ability of foreign firms to create and offer as a service large-scale GPU clusters, for example by imposing license conditions on the use of products to be exported to certain countries, or by requiring chip tracking and throttling mechanisms that would disable or impair GPUs if certain system or use conditions are detected. The USG has already imposed export controls restricting certain gaming GPUs, and if the USG expands such controls to restrict additional gaming products, it may disrupt a significant portion of our supply and distribution chain and negatively impact sales of such products to markets outside China, including the U.S. and Europe. Export controls may disrupt our supply and distribution chain for a substantial portion of our products, which are warehoused in and distributed from Hong Kong. Export controls restricting our ability to sell datacenter GPUs may also negatively impact demand for our networking products used in servers containing our GPUs. The USG may also impose export controls on our networking products, such as high-speed network interconnects, to limit the ability of downstream parties to create large clusters for frontier model training. Any new control that impacts a wider range of our products would likely have a disproportionate impact on NVIDIA and may disadvantage us against certain of our competitors that sell chips that are outside the scope of such control. Excessive or shifting export controls have already and may in the future encourage customers outside China and other impacted regions to \"design-out\" certain U.S. semiconductors from their products to reduce the compliance burden and risk, and to ensure that they are able to serve markets worldwide. Excessive or shifting export controls have already encouraged and may in the future encourage overseas governments to request that our customers purchase from our competitors rather than NVIDIA or other U.S. firms, harming our business, market position, and financial results. As a result, excessive or shifting export controls may negatively impact demand for our products and services not only in China, but also in other markets, such as Europe, Latin America, and Southeast Asia."
+      },
+      {
+        "id": "S2",
+        "company": "NVIDIA Corporation",
+        "ticker": "NVDA",
+        "form": "10-Q",
+        "period": "Q-2025-11",
+        "section": "Part II - Item 1A. Risk Factors",
+        "text": "[NVIDIA Corporation (NVDA) | 10-Q Q-2025-11 | Section: Part II - Item 1A. Risk Factors]\n\nExport controls have and are likely in the future to have a disproportionate impact on NVIDIA and may disadvantage us against certain of our competitors that sell chips that are outside the scope of such control. Export controls have already\n40 and may in the future encourage customers outside China and other impacted regions to \"design-out\" certain U.S. semiconductors from their products to reduce the compliance burden and risk, and to ensure that they are able to serve markets worldwide. Export controls have already encouraged and may in the future encourage overseas governments to request that our customers purchase from our competitors rather than NVIDIA or other U.S. firms, harming our business, market position, and financial results. As a result, export controls have in the past and may in the future negatively impact demand for our products and services not only in China, but also in other markets, such as Europe, Latin America, and Southeast Asia. Export controls increase the risk of investing in U.S. advanced semiconductor products, because by the time a new product is ready for market, it may be subject to new unilateral export controls restricting its sale, resulting in excess inventory and purchase obligations as we recently experienced with the H20. At the same time, such controls may increase investment in foreign competitors, which would be less likely to be restricted by U.S. controls. The increasingly complex export controls impose complex and burdensome compliance obligations on our partners, suppliers, and customers. While we seek to strictly comply with all applicable export control regulators, reports of diversion of controlled products, even when unsubstantiated and untrue, may negatively impact our business, relationships with partners and customers, and our reputation. Incorrect allegations that our compliance efforts satisfy the letter but not the \"spirit\" of the applicable regulations, as well as incorrect allegations that legitimate and appropriate business is using supposed \"loopholes\" in the export controls may negatively impact our business, relationships with partners and customers, and our reputation. In addition to export controls, the USG may impose restrictions on the import and sale of products that incorporate technologies developed or manufactured in whole or in part in China."
+      },
+      {
+        "id": "S3",
+        "company": "NVIDIA Corporation",
+        "ticker": "NVDA",
+        "form": "10-K",
+        "period": "FY2025",
+        "section": "Item 1A. Risk Factors",
+        "text": "[NVIDIA Corporation (NVDA) | 10-K FY2025 | Section: Item 1A. Risk Factors]\n\nThe United States has imposed unilateral worldwide controls restricting GPUs and associated products, and it is likely that additional unilateral or multilateral controls will be adopted. Such controls have been and may again be very broad in scope and application, prohibit us from exporting our products to any or all customers in one or more markets, including but not limited to China and over 150 countries designated \"Tier 2\" by the January 2025 AI Diffusion IFR, and could negatively impact our manufacturing, testing and warehousing locations and options, or could impose other conditions that limit our ability to serve demand abroad and could negatively and materially impact our business, revenue and financial results. Export controls targeting GPUs and semiconductors associated with AI, which have been imposed and are increasingly likely to be further tightened, would further restrict our ability to export our technology, products, or services even though competitors may not be subject to similar restrictions, creating a competitive disadvantage for us and negatively impacting our business and financial results. Export controls targeting GPUs and semiconductors associated with AI have subjected and may in the future subject downstream users of our products to additional restrictions on the use, resale, repair, or transfer of our products, negatively impacting our business and financial results. Controls could negatively impact our cost and/or ability to provide services such as NVIDIA AI cloud services and could impact the cost and/or ability for our CSPs and customers to provide services to their end customers, even outside China. Export controls could disrupt our supply chain and distribution channels, negatively impacting our ability to serve demand, including in markets outside China and for our gaming products. The possibility of additional export controls has negatively impacted and may in the future negatively impact demand for our products, benefiting competitors that offer alternatives less likely to be restricted by further controls. Repeated changes in the export control rules are likely to impose compliance burdens on our business and our customers, negatively and materially impacting our business. Increasing use of economic sanctions and export controls has impacted and may in the future impact demand for our products or services, negatively impacting our business a"
+      },
+      {
+        "id": "S4",
+        "company": "NVIDIA Corporation",
+        "ticker": "NVDA",
+        "form": "10-K",
+        "period": "FY2025",
+        "section": "Item 1. Business",
+        "text": "[NVIDIA Corporation (NVDA) | 10-K FY2025 | Section: Item 1. Business]\n\nIn the event of such change, we may be unable to sell our inventory of such products and may be unable to develop replacement products not subject to the licensing requirements, effectively excluding us from all or part of the China market, as well as other impacted markets, including the Middle East and countries designated \"Tier 2\" by the AI Diffusion IFR. In addition to export controls, the USG may impose restrictions on the import and sale of products that incorporate technologies developed or manufactured in whole or in part in China. For example, the USG is considering restrictions on the import and sale of certain automotive products in the United States, which if adopted and interpreted broadly, could impact our ability to develop and supply solutions for our automotive customers. While we work to enhance the resiliency and redundancy of our supply chain, which is currently concentrated in the Asia-Pacific region, new and existing export controls or changes to existing export controls could limit alternative manufacturing locations and negatively impact our business. Refer to \"Item 1A. Risk Factors - Risks Related to Regulatory, Legal, Our Stock and Other Matters\" for a discussion of this potential impact.\n10 Table of Contents Compliance with laws, rules, and regulations has not otherwise had a material effect upon our capital expenditures, results of operations, or competitive position and we do not currently anticipate material capital expenditures for environmental control facilities. Compliance with existing or future governmental regulations, including, but not limited to, those pertaining to IP ownership and infringement, taxes, import and export requirements and tariffs, anti-corruption, business acquisitions, foreign exchange controls and cash repatriation restrictions, data privacy requirements, competition and antitrust, advertising, employment, product regulations, cybersecurity, environmental, health and safety requirements, the responsible use of AI, climate change, cryptocurrency, and consumer laws, could further increase our costs, impact our competitive position, and otherwise may have a material adverse impact on our business, financial condition and results of operations in subsequent periods. Refer to \"Item 1A. Risk Factors\" for a discussion of these potential impacts. Sustainability and Governance\nNVIDIA invents computing technologies that improve lives and a"
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 1.734,
+    "generation_seconds": 14.111,
+    "refusal_reason": "",
+    "search_query": "What risks does NVIDIA describe from U.S. export controls on its products to China?",
+    "tickers": [
+      "NVDA"
+    ],
+    "mode": "filter",
+    "answer_en": "",
+    "normalized": "What risks does NVIDIA describe from U.S. export controls on its products to China?",
+    "years": [],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "Q02",
+    "question": "What were Apple's total net sales in fiscal 2023, and which product category contributed the most?",
+    "answer": "Apple's total net sales in fiscal year 2023 were $383,285 million. The product category that contributed the most to total net sales was Services, with net sales of $85,200 million in 2023.",
+    "citations": [
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "Apple Inc.",
+        "ticker": "AAPL",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 5. Market for Common Equity",
+        "text": "[Apple Inc. (AAPL) | 10-K FY2023 | Section: Item 5. Market for Common Equity]\n\nFiscal Period\nThe Company's fiscal year is the 52- or 53-week period that ends on the last Saturday of September. An additional week is included in the first fiscal quarter every five or six years to realign the Company's fiscal quarters with calendar quarters, which occurred in the first quarter of 2023. The Company's fiscal year 2023 spanned 53 weeks, whereas fiscal years 2022 and 2021 spanned 52 weeks each. Fiscal Year Highlights\nThe Company's total net sales were $383.3 billion and net income was $97.0 billion during 2023. The Company's total net sales decreased 3% or $11.0 billion during 2023 compared to 2022. The weakness in foreign currencies relative to the U.S. dollar accounted for more than the entire year-over-year decrease in total net sales, which consisted primarily of lower net sales of Mac and iPhone, partially offset by higher net sales of Services. The Company announces new product, service and software offerings at various times during the year. Significant announcements during fiscal year 2023 included the following:\nFirst Quarter 2023:\n* iPad and iPad Pro;\n* Next-generation Apple TV 4K; and\n* MLS Season Pass, a Major League Soccer subscription streaming service. Second Quarter 2023:\n* MacBook Pro 14\", MacBook Pro 16\" and Mac mini; and\n* Second-generation HomePod. Third Quarter 2023:\n* MacBook Air 15\", Mac Studio and Mac Pro;\n* Apple Vision ProTM, the Company's first spatial computer featuring its new visionOSTM, expected to be available in early calendar year 2024; and\n* iOS 17, macOS Sonoma, iPadOS 17, tvOS 17 and watchOS 10, updates to the Company's operating systems. Fourth Quarter 2023:\n* iPhone 15, iPhone 15 Plus, iPhone 15 Pro and iPhone 15 Pro Max; and\n* Apple Watch Series 9 and Apple Watch Ultra 2. In May 2023, the Company announced a new share repurchase program of up to $90 billion and raised its quarterly dividend from $0.23 to $0.24 per share beginning in May 2023."
+      },
+      {
+        "id": "S2",
+        "company": "Apple Inc.",
+        "ticker": "AAPL",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Apple Inc. (AAPL) | 10-K FY2023 | Section: Item 8. Financial Statements and Supplementary Data]\n\niPhone (1): 2023 = $200,583; 2022 = $205,489; 2021 = $191,973. Unit: millions of USD.\nMac (1): 2023 = 29,357; 2022 = 40,177; 2021 = 35,190. Unit: millions of USD.\niPad (1): 2023 = 28,300; 2022 = 29,292; 2021 = 31,862. Unit: millions of USD.\nWearables, Home and Accessories (1): 2023 = 39,845; 2022 = 41,241; 2021 = 38,367. Unit: millions of USD.\nServices (2): 2023 = 85,200; 2022 = 78,129; 2021 = 68,425. Unit: millions of USD.\nTotal net sales: 2023 = $383,285; 2022 = $394,328; 2021 = $365,817. Unit: millions of USD.\n(1)Products net sales include amortization of the deferred value of unspecified software upgrade rights, which are bundled in the sales price of the respective product.\n(2)Services net sales include amortization of the deferred value of services bundled in the sales price of certain products.\nTotal net sales include $8.2 billion of revenue recognized in 2023 that was included in deferred revenue as of September 24, 2022, $7.5 billion of revenue recognized in 2022 that was included in deferred revenue as of September 25, 2021, and $6.7 billion of revenue recognized in 2021 that was included in deferred revenue as of September 26, 2020.\nThe Company's proportion of net sales by disaggregated revenue source was generally consistent for each reportable segment in Note 13, \"Segment Information and Geographic Data\" for 2023, 2022 and 2021, except in Greater China, where iPhone revenue represented a moderately higher proportion of net sales.\nAs of September 30, 2023 and September 24, 2022, the Company had total deferred revenue of $12.1 billion and $12.4 billion, respectively.\nAs of September 30, 2023, the Company expects 67% of total deferred revenue to be realized in less than a year, 25% within one-to-two years, 7% within two-to-three years and 1% in greater than three years.\nNote 3 - Earnings Per Share"
+      },
+      {
+        "id": "S3",
+        "company": "Apple Inc.",
+        "ticker": "AAPL",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 5. Market for Common Equity",
+        "text": "[Apple Inc. (AAPL) | 10-K FY2023 | Section: Item 5. Market for Common Equity]\n\n(2)Services net sales include amortization of the deferred value of services bundled in the sales price of certain products.\niPhone\niPhone net sales decreased 2% or $4.9 billion during 2023 compared to 2022 due to lower net sales of non-Pro iPhone models, partially offset by higher net sales of Pro iPhone models.\nMac\nMac net sales decreased 27% or $10.8 billion during 2023 compared to 2022 due primarily to lower net sales of laptops.\niPad\niPad net sales decreased 3% or $1.0 billion during 2023 compared to 2022 due primarily to lower net sales of iPad mini and iPad Air, partially offset by the combined net sales of iPad 9th and 10th generation.\nWearables, Home and Accessories\nWearables, Home and Accessories net sales decreased 3% or $1.4 billion during 2023 compared to 2022 due primarily to lower net sales of Wearables and Accessories.\nServices\nServices net sales increased 9% or $7.1 billion during 2023 compared to 2022 due to higher net sales across all lines of business.\nGross Margin\nTable context: Products and Services gross margin and gross margin percentage for 2023, 2022 and 2021 were as follows (dollars in millions):\nProducts gross margin: 2023 = $108,803; 2022 = $114,728; 2021 = $105,126. Unit: millions of USD.\nServices gross margin: 2023 = 60,345; 2022 = 56,054; 2021 = 47,710. Unit: millions of USD.\nTotal gross margin: 2023 = $169,148; 2022 = $170,782; 2021 = $152,836. Unit: millions of USD.\nGross margin percentage:\nProducts, 36.5, %, 36.3, %, 35.3, %\nServices, 70.8, %, 71.7, %, 69.7, %\nTotal gross margin percentage, 44.1, %, 43.3, %, 41.8, %"
+      },
+      {
+        "id": "S4",
+        "company": "Apple Inc.",
+        "ticker": "AAPL",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Apple Inc. (AAPL) | 10-K FY2023 | Section: Item 8. Financial Statements and Supplementary Data]\n\nU.S.: 2023 = $138,573; 2022 = $147,859; 2021 = $133,803. Unit: millions of USD.\nChina (1): 2023 = 72,559; 2022 = 74,200; 2021 = 68,366. Unit: millions of USD.\nOther countries: 2023 = 172,153; 2022 = 172,269; 2021 = 163,648. Unit: millions of USD.\nTotal net sales: 2023 = $383,285; 2022 = $394,328; 2021 = $365,817. Unit: millions of USD.\nU.S.: 2023 = $33,276; 2022 = $31,119. Unit: millions of USD.\nChina (1): 2023 = 5,778; 2022 = 7,260. Unit: millions of USD.\nOther countries: 2023 = 4,661; 2022 = 3,738. Unit: millions of USD.\nTotal long-lived assets: 2023 = $43,715; 2022 = $42,117. Unit: millions of USD.\n(1)China includes Hong Kong and Taiwan.\nReport of Independent Registered Public Accounting Firm\nTo the Shareholders and the Board of Directors of Apple Inc.\nOpinion on the Financial Statements\nWe have audited the accompanying consolidated balance sheets of Apple Inc. as of September 30, 2023 and September 24, 2022, the related consolidated statements of operations, comprehensive income, shareholders' equity and cash flows for each of the three years in the period ended September 30, 2023, and the related notes (collectively referred to as the \"financial statements\").\nIn our opinion, the financial statements present fairly, in all material respects, the financial position of Apple Inc. at September 30, 2023 and September 24, 2022, and the results of its operations and its cash flows for each of the three years in the period ended September 30, 2023, in conformity with U.S. generally accepted accounting principles."
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 1.822,
+    "generation_seconds": 6.583,
+    "refusal_reason": "",
+    "search_query": "What were Apple's total net sales in fiscal year 2023, and which product category contributed the most?",
+    "tickers": [
+      "AAPL"
+    ],
+    "mode": "filter",
+    "answer_en": "",
+    "normalized": "What were Apple's total net sales in fiscal year 2023, and which product category contributed the most?",
+    "years": [
+      2023
+    ],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "Q03",
+    "question": "How did Apple's iOS privacy changes affect Meta's advertising business?",
+    "answer": "Apple's iOS privacy changes negatively impacted Meta's advertising business by reducing the ability of websites and application developers to collect and use data signals to target and measure advertising. This has reduced the size of the budgets marketers are willing to commit to Meta and other advertising platforms, negatively impacting Meta's advertising revenue. For example, Meta's advertising revenue has been negatively impacted by marketer reaction to targeting and measurement challenges associated with iOS changes beginning in 2021.",
+    "citations": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "Meta Platforms, Inc.",
+        "ticker": "META",
+        "form": "10-Q",
+        "period": "Q-2025-07",
+        "section": "Part I - Item 2. Management's Discussion and Analysis",
+        "text": "[Meta Platforms, Inc. (META) | 10-Q Q-2025-07 | Section: Part I - Item 2. Management's Discussion and Analysis]\n\nWe subsequently began offering users in the region who elect to continue using our services free-of-charge, supported by ads, an option to see less personalized ads, which are less relevant and effective than our premium ad offerings. We are engaging with regulators on\n29 Table of Contents our consent model. In addition, mobile operating system and browser providers, such as Apple and Google, have implemented product changes and/or announced plans to limit the ability of websites and application developers to collect and use these signals to target and measure advertising. For example, in 2021, Apple made certain changes to its products and data use policies in connection with changes to its iOS operating system that reduce our and other iOS developers' ability to target and measure advertising, which has negatively impacted, and we expect will continue to negatively impact, the size of the budgets marketers are willing to commit to us and other advertising platforms. To mitigate these developments, we are continually working to evolve our advertising systems to improve the performance of our ad products. We are developing privacy enhancing technologies to deliver relevant ads and measurement capabilities while reducing the amount of personal information we process, including by relying more on anonymized or aggregated third-party data. In addition, we are developing tools that enable marketers to share their data into our systems, as well as ad products that generate more valuable signals within our apps. More broadly, we also continue to innovate our advertising tools to help marketers prepare campaigns and connect with consumers, including developing growing formats such as Reels ads and our business messaging ad products. Across all of these efforts, we are making significant investments in artificial intelligence (AI), including generative AI, to improve our delivery, targeting, and measurement capabilities. Further, we are focused on driving onsite conversions in our business messaging ad products by developing new features and scaling existing features. We are also engaging with others across our industry to explore the possibility of new open standards for the private and secure processing of data for advertising purposes. We believe our ongoing improvements to ad targeting and measurement are continuing to drive improved results for adv"
+      },
+      {
+        "id": "S2",
+        "company": "Meta Platforms, Inc.",
+        "ticker": "META",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Meta Platforms, Inc. (META) | 10-K FY2024 | Section: Item 1A. Risk Factors]\n\nIn addition, the European Data Protection Board has published an opinion on the operation of such models under GDPR and European consumer protection organizations have raised concerns regarding our compliance with consumer protection laws. In response to these developments, in November 2024, we began offering users in the European Union, European Economic Area, and Switzerland who elect to continue using our services free-of-charge, supported by ads, an option to see less personalized ads, which are expected to be less relevant and effective than our premium ad offerings. In addition, mobile operating system and browser providers, such as Apple and Google, have implemented product changes and/or announced future plans to limit the ability of websites and application developers to collect and use these signals to target and measure advertising. For example, in 2021, Apple made certain changes to its products and data use policies in connection with changes to its iOS operating system that reduce our and other iOS developers' ability to target and measure advertising, which has negatively impacted, and we expect will continue to negatively impact, the size of the budgets marketers are willing to commit to us and other advertising platforms. In addition, we have implemented, and may continue to implement, product changes that give users the ability to limit our use of such data signals to improve ads and other experiences on our products and services, including changes implemented in connection with the GDPR, ePrivacy Directive, DMA, and other regulatory frameworks. These developments have limited our ability to target and measure the effectiveness of ads on our platform and negatively impacted our advertising revenue. For example, our advertising revenue has been negatively impacted by marketer reaction to targeting and measurement challenges associated with iOS changes beginning in 2021. If we are unable to mitigate these developments as they take further effect in the future, our targeting and measurement capabilities will be materially and adversely affected, which would in turn significantly impact our advertising revenue. Our user growth, engagement, and monetization on mobile devices depend upon effective operation with mobile operating systems, networks, technologies, products, and standards that we do not control. The substantial majority of our revenue is generated from ad"
+      },
+      {
+        "id": "S3",
+        "company": "Meta Platforms, Inc.",
+        "ticker": "META",
+        "form": "10-Q",
+        "period": "Q-2025-07",
+        "section": "Part II - Item 1A. Risk Factors",
+        "text": "[Meta Platforms, Inc. (META) | 10-Q Q-2025-07 | Section: Part II - Item 1A. Risk Factors]\n\nIn addition, Apple has released changes to iOS that limit our ability, and the ability of others in the digital advertising industry, to target and measure ads effectively. As a result, our competitors may, and in some cases will, acquire and engage users or generate advertising or other revenue at the expense of our own efforts, which would negatively affect our business and financial results. In addition, from time to time, we may take actions in response to competitive threats, but we cannot assure you that these actions will be successful or that they will not negatively affect our business and financial results. We believe that our ability to compete effectively depends upon many factors both within and beyond our control, including:\n* the popularity, usefulness, ease of use, performance, and reliability of our products compared to our competitors' products;\n* the size and composition of our user base;\n* the engagement of users with our products and competing products;\n63 Table of Contents"
+      },
+      {
+        "id": "S4",
+        "company": "Meta Platforms, Inc.",
+        "ticker": "META",
+        "form": "10-Q",
+        "period": "Q-2025-10",
+        "section": "Part II - Item 1A. Risk Factors",
+        "text": "[Meta Platforms, Inc. (META) | 10-Q Q-2025-10 | Section: Part II - Item 1A. Risk Factors]\n\nThese developments have limited our ability to target and measure the effectiveness of ads on our platform and negatively impacted our advertising revenue. For example, our advertising revenue has been negatively impacted by marketer reaction to targeting and measurement challenges associated with iOS changes beginning in 2021. If we are unable to mitigate these developments as they take further effect in the future, our targeting and measurement capabilities will be materially and adversely affected, which would in turn significantly impact our advertising revenue. Our user growth, engagement, and monetization on mobile devices depend upon effective operation with mobile operating systems, networks, technologies, products, and standards that we do not control. The substantial majority of our revenue is generated from advertising on mobile devices. There is no guarantee that popular mobile devices will continue to feature our products, or that mobile device users will continue to use our products rather than competing products. We are dependent on the interoperability of our products with popular mobile operating\n63 Table of Contents systems, networks, technologies, products, and standards that we do not control, such as the Android and iOS operating systems and mobile browsers. Changes, bugs, or technical issues in such systems, or changes in our relationships with mobile operating system partners, handset manufacturers, browser developers, or mobile carriers, or in the content or application of their terms of service or policies (which they have made in the past and continue to seek to implement) that degrade our products' functionality, reduce or eliminate our ability to update or distribute our products, give preferential treatment to competitive products, limit our ability to deliver, target, or measure the effectiveness of ads, or charge fees related to the distribution of our products or our delivery of ads have adversely affected, and could in the future adversely affect, the usage of our products and monetization on mobile devices. For example, Apple previously released an update to its Safari browser that limits the use of third-party cookies, which reduces our ability to provide the most relevant ads to our users and impacts monetization, and also released changes to iOS that limit our ability to target and measure ads effectively, while expanding their ow"
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 0.995,
+    "generation_seconds": 6.889,
+    "refusal_reason": "",
+    "search_query": "How did Apple's iOS privacy changes affect Meta's advertising business?",
+    "tickers": [
+      "AAPL",
+      "META"
+    ],
+    "mode": "filter",
+    "answer_en": "",
+    "normalized": "How did Apple's iOS privacy changes affect Meta's advertising business?",
+    "years": [],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "Q04",
+    "question": "How does Tesla describe its dependence on Elon Musk?",
+    "answer": "Tesla describes its dependence on Elon Musk, who serves as both the Chief Executive Officer and Chief Technical Officer, as significant. The company notes that Mr. Musk spends significant time with Tesla and is highly active in its management. However, Mr. Musk does not devote his full time and attention to Tesla, and he also serves as the Chief Executive Officer and Chief Technical Officer of other companies, indicating that his time and attention may be divided among multiple ventures.",
+    "citations": [
+      "S1",
+      "S2"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Tesla, Inc. (TSLA) | 10-K FY2023 | Section: Item 1A. Risk Factors]\n\nIn regions where we have or will have operations, particularly significant engineering and manufacturing centers, there is strong competition for individuals with skillsets needed for our business, including specialized knowledge of electric vehicles, engineering and electrical and building construction expertise. We also compete with both mature and prosperous companies that have far greater financial resources than we do and start-ups and emerging companies that promise short-term growth opportunities. Finally, our compensation philosophy for all of our personnel reflects our startup origins, with an emphasis on equity-based awards and benefits in order to closely align their incentives with the long-term interests of our stockholders. We periodically seek and obtain approval from our stockholders for future increases to the number of awards available under our equity incentive and employee stock purchase plans. If we are unable to obtain the requisite stockholder approvals for such future increases, we may have to expend additional cash to compensate our employees and our ability to retain and hire qualified personnel may be harmed.\n20 Table of Contents We are highly dependent on the services of Elon Musk, Technoking of Tesla and our Chief Executive Officer. We are highly dependent on the services of Elon Musk, Technoking of Tesla and our Chief Executive Officer. Although Mr. Musk spends significant time with Tesla and is highly active in our management, he does not devote his full time and attention to Tesla. Mr. Musk also currently serves as Chief Executive Officer and Chief Technical Officer of Space Exploration Technologies Corp., a developer and manufacturer of space launch vehicles, Chairman and Chief Technical Officer of X Corp., a social media company, and is involved in other emerging technology ventures. Our information technology systems or data, or those of our service providers or customers or users could be subject to cyber-attacks or other security incidents, which could result in data breaches, intellectual property theft, claims, litigation, regulatory investigations, significant liability, reputational damage and other adverse consequences. We continue to expand our information technology systems as our operations grow, such as product data management, procurement, inventory management, production planning and execution, sales, service and logistics, dealer management"
+      },
+      {
+        "id": "S2",
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "form": "10-K",
+        "period": "FY2022",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Tesla, Inc. (TSLA) | 10-K FY2022 | Section: Item 1A. Risk Factors]\n\nThe loss of the services of any of our key employees or any significant portion of our workforce could disrupt our operations or delay the development, introduction and ramp of our products and services. In particular, we are highly dependent on the services of Elon Musk, Technoking of Tesla and our Chief Executive Officer. None of our key employees is bound by an employment agreement for any specific term and we may not be able to successfully attract and retain senior leadership necessary to grow our business. Our future success also depends upon our ability to attract, hire and retain a large number of engineering, manufacturing, marketing, sales and delivery, service, installation, technology and support personnel, especially to support our planned high-volume product sales, market and geographical expansion and technological innovations. If we are not successful in managing these risks, our business, financial condition and operating results may be harmed. Employees may leave Tesla or choose other employers over Tesla due to various factors, such as a very competitive labor market for talented individuals with automotive or technology experience, or any negative publicity related to us. In regions where we have or will have operations, particularly significant engineering and manufacturing centers, there is strong competition for individuals with skillsets needed for our business, including specialized knowledge of electric vehicles, engineering and electrical and building construction expertise. Moreover, we may be impacted by perceptions relating to reductions in force that we have conducted in the past in order to optimize our organizational structure and reduce costs and the departure of certain senior personnel for various reasons. We also compete with both mature and prosperous companies that have far greater financial resources than we do and start-ups and emerging companies that promise short-term growth opportunities. Finally, our compensation philosophy for all of our personnel reflects our startup origins, with an emphasis on equity-based awards and benefits in order to closely align their incentives with the long-term interests of our stockholders. We periodically seek and obtain approval from our stockholders for future increases to the number of awards available under our equity incentive and employee stock purchase plans."
+      },
+      {
+        "id": "S3",
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "form": "10-K",
+        "period": "FY2022",
+        "section": "Item 15. Exhibits and Financial Statement Schedules",
+        "text": "[Tesla, Inc. (TSLA) | 10-K FY2022 | Section: Item 15. Exhibits and Financial Statement Schedules]\n\n†† Portions of this exhibit have been redacted in compliance with Regulation S-K Item 601(b)(10). (1) Indicates a filing of SolarCity (2) Indicates a filing of Maxwell Technologies, Inc. ITEM 16. SUMMARY None. 106 SIGNATURES Pursuant to the requirements of Section 13 or 15(d) the Securities Exchange Act of 1934, the registrant has duly caused this report to be signed on its behalf by the undersigned, thereunto duly authorized. Tesla, Inc. Date: January 30, 2023, /s/ Elon Musk\nElon Musk\nChief Executive Officer\n(Principal Executive Officer) Pursuant to the requirements of the Securities Exchange Act of 1934, this report has been signed below by the following persons on behalf of the registrant and in the capacities and on the dates indicated. Signature, Title, Date\n/s/ Elon Musk, Chief Executive Officer and Director (Principal Executive Officer), January 30, 2023\nElon Musk\n/s/ Zachary J. Kirkhorn, Chief Financial Officer (Principal Financial Officer), January 30, 2023\nZachary J. Kirkhorn\n/s/ Vaibhav Taneja, Chief Accounting Officer (Principal Accounting Officer), January 30, 2023\nVaibhav Taneja\n/s/ Robyn Denholm, Director, January 30, 2023\nRobyn Denholm\n/s/ Ira Ehrenpreis, Director, January 30, 2023\nIra Ehrenpreis\n/s/ Joseph Gebbia, Director, January 30, 2023\nJoseph Gebbia\n/s/ Hiromichi Mizuno, Director, January 30, 2023\nHiromichi Mizuno\n/s/ James Murdoch, Director, January 30, 2023\nJames Murdoch\n/s/ Kimbal Musk, Director, January 30, 2023\nKimbal Musk\n/s/ Kathleen Wilson-Thompson, Director, January 30, 2023\nKathleen Wilson-Thompson 107"
+      },
+      {
+        "id": "S4",
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Tesla, Inc. (TSLA) | 10-K FY2023 | Section: Item 8. Financial Statements and Supplementary Data]\n\nAs of December 31, 2023, we have met and expect to meet the tax revenue requirements based on our current level of spend and sales. Legal Proceedings\nLitigation Relating to 2018 CEO Performance Award\nOn June 4, 2018, a purported Tesla stockholder filed a putative class and derivative action in the Delaware Court of Chancery against Elon Musk and the members of Tesla's board of directors as then constituted, alleging corporate waste, unjust enrichment and that such board members breached their fiduciary duties by approving the stock-based compensation plan awarded to Elon Musk in 2018. Trial was held November 14-18, 2022. Post-trial briefing and argument are now complete. Litigation Related to Directors' Compensation\nOn June 17, 2020, a purported Tesla stockholder filed a derivative action in the Delaware Court of Chancery, purportedly on behalf of Tesla, against certain of Tesla's current and former directors regarding compensation awards granted to Tesla's directors, other than Elon Musk, between 2017 and 2020. The suit asserts claims for breach of fiduciary duty and unjust enrichment and seeks declaratory and injunctive relief, unspecified damages and other relief. Defendants filed their answer on September 17, 2020. On July 14, 2023, the parties filed a Stipulation and Agreement of Compromise and Settlement, which does not involve an admission of any wrongdoing by any party. If the settlement is approved by the Court, this action will be fully settled and dismissed with prejudice. Pursuant to the terms of the agreement, Tesla provided notice of the proposed settlement to stockholders of record as of July 14, 2023. The Court held a hearing regarding the settlement on October 13, 2023, after which it took the settlement and plaintiff counsels' fee request under advisement. The settlement is not expected to have an adverse impact on our results of operations, cash flows or financial position. Litigation Relating to Potential Going Private Transaction\nBetween August 10, 2018 and September 6, 2018, nine purported stockholder class actions were filed against Tesla and Elon Musk in connection with Mr."
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 1.316,
+    "generation_seconds": 6.598,
+    "refusal_reason": "",
+    "search_query": "How does Tesla describe its dependence on Elon Musk?",
+    "tickers": [
+      "TSLA"
+    ],
+    "mode": "filter",
+    "answer_en": "",
+    "normalized": "How does Tesla describe its dependence on Elon Musk?",
+    "years": [],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "Q05",
+    "question": "Which products drove Eli Lilly's revenue growth in the latest year covered by its filings?",
+    "answer": "In the latest fiscal year covered by Eli Lilly's filings (2024), the products that drove revenue growth were Mounjaro, Verzenio, and Zepbound.",
+    "citations": [
+      "S1",
+      "S2",
+      "S4"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "Eli Lilly and Company",
+        "ticker": "LLY",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 7. Management's Discussion and Analysis",
+        "text": "[Eli Lilly and Company (LLY) | 10-K FY2024 | Section: Item 7. Management's Discussion and Analysis]\n\nNumbers may not add due to rounding. NM - not meaningful\n(1) Jardiance revenue includes Glyxambi, Synjardy, and Trijardy XR. (2) Humalog revenue includes insulin lispro. (3) Basaglar revenue includes Rezvoglar. (4) Zyprexa revenue includes sale of the rights for the olanzapine portfolio in 2023. Revenue of Mounjaro increased 85 percent in the U.S., primarily driven by strong demand and increased supply. Revenue outside of the U.S. was $2.59 billion in 2024 compared to $328.9 million in 2023, primarily driven by volume growth in launched markets. Revenue of Verzenio increased 36 percent in the U.S., driven by increased demand, wholesaler buying patterns and, to a lesser extent, higher realized prices. Revenue outside the U.S. increased 39 percent, driven by increased demand. Revenue of Trulicity decreased 32 percent in the U.S., driven by decreased volume primarily due to competitive dynamics and supply constraints during the first half of 2024. Revenue outside the U.S. decreased 8 percent, driven by decreased volume primarily due to competitive dynamics and actions we have taken to manage demand. Revenue of Zepbound in the U.S. in 2024 was $4.93 billion, compared to $175.8 million in 2023. Zepbound launched in the U.S. for the treatment of adult patients with obesity or overweight with weight-related comorbidities in November 2023. Revenue of Jardiance remained relatively flat in the U.S. as increased demand was offset by lower realized prices. Revenue outside the U.S. increased 52 percent, driven by increased volume and a one-time payment received of $300.0 million associated with an amendment to our collaboration with Boehringer Ingelheim. Pursuant to the amendment, we and Boehringer Ingelheim adjusted commercialization responsibilities for Jardiance within certain smaller markets."
+      },
+      {
+        "id": "S2",
+        "company": "Eli Lilly and Company",
+        "ticker": "LLY",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 7. Management's Discussion and Analysis",
+        "text": "[Eli Lilly and Company (LLY) | 10-K FY2024 | Section: Item 7. Management's Discussion and Analysis]\n\nVolume (2024 vs. 2023): U.S. = 31; Outside U.S. = %; Consolidated = 20. Unit: %.\nPrice (2024 vs. 2023): U.S. = 8; Outside U.S. = %; Consolidated = - . Unit: %.\nForeign exchange rates (2024 vs. 2023): U.S. = - ; Outside U.S. = %; Consolidated = (1). Unit: %.\nPercent change (2024 vs. 2023): U.S. = 39; Outside U.S. = %; Consolidated = 19. Unit: %.\nNumbers may not add due to rounding.\nIn the U.S. the increase in volume in 2024 was primarily driven by Zepbound and Mounjaro, partially offset by Trulicity.\nIn the U.S. the higher realized prices in 2024 were primarily driven by Humalog, Mounjaro, Verzenio, and Zepbound.\nOutside the U.S. the increase in volume in 2024 was primarily driven by Mounjaro and, to a lesser extent, Verzenio, as well as a one-time payment received of $300.0 million related to Jardiance associated with an amendment to our collaboration with Boehringer Ingelheim.\nOutside the U.S. the increase in volume in 2024 was partially offset by the 2023 sale of rights for the olanzapine portfolio.\n48\nTable context: The following table summarizes our revenue, including net product revenue and collaboration and other revenue, by product in 2024 compared with 2023:\nMounjaro (Year Ended December 31,): 2024 = $8,949.9; 2023 = $2,590.2; Percent Change = $11,540.1. Unit: unknown unit.\nVerzenio (Year Ended December 31,): 2024 = 3,420.6; 2023 = 1,886.0; Percent Change = 5,306.6. Unit: unknown unit."
+      },
+      {
+        "id": "S3",
+        "company": "Eli Lilly and Company",
+        "ticker": "LLY",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 7. Management's Discussion and Analysis",
+        "text": "[Eli Lilly and Company (LLY) | 10-K FY2024 | Section: Item 7. Management's Discussion and Analysis]\n\nGross margin: 2024 = $36,624.4; 2023 = $27,041.9. Unit: unknown unit.\nGross margin as a percent of revenue: 2024 = 81.3; 2023 = %. Unit: %.\nResearch and development: 2024 = $10,990.6; 2023 = $9,313.4. Unit: unknown unit.\nMarketing, selling, and administrative: 2024 = 8,593.8; 2023 = 7,403.1. Unit: unknown unit.\nAcquired in-process research and development: 2024 = 3,280.4; 2023 = 3,799.8. Unit: unknown unit.\nAsset impairment, restructuring, and other special charges: 2024 = 860.6; 2023 = 67.7. Unit: unknown unit.\nOther - net, (income) expense: 2024 = 218.6; 2023 = (96.7). Unit: unknown unit.\nIncome taxes: 2024 = 2,090.4; 2023 = 1,314.2. Unit: unknown unit.\nEffective tax rate: 2024 = 16.5; 2023 = %. Unit: %.\nNM - not meaningful\nGross margin as a percent of revenue in 2024 increased 2.1 percentage points compared with 2023, primarily driven by favorable product mix and higher realized prices.\nResearch and development expenses increased 18 percent in 2024, primarily driven by continued investments in our early and late-stage portfolio.\nMarketing, selling, and administrative expenses increased 16 percent in 2024, primarily driven by promotional efforts supporting ongoing and future launches.\nAcquired in-process research and development (IPR&D) charges recognized in 2024 primarily related to the acquisition of Morphic.\nAcquired IPR&D charges recognized in 2023 primarily related to acquisitions of DICE Therapeutics, Inc., Versanis Bio, Inc., Emergence Therapeutics AG, and Mablink Biosciences SAS and from a business development transaction with Beam Therapeutics Inc.\nSee Note 3 to the consolidated financial statements for additional information.\nAsset impairment, restructuring, and other special charges recognized in 2024 primarily related to a $435.0 million litigation charge and an intangible asset impairment for Vitrakvi, driven by expected commercial projections.\nSee Notes 5 and 16 to the consolidated financial statements for additional information.\nOur effective tax rate was 16.5 percent in 2024, compared with an effective tax rate of 20.1 percent in 2023.\nThe effective tax rates for 2024 and 2023 were both unfavorably impacted by non-deductible acquired IPR&D charges, with a larger impact occurring in 2023.\nSee Note 14 to the consolidated financial statements for additional information.\nFor additional information for other - net, (income) expense, see Note 18"
+      },
+      {
+        "id": "S4",
+        "company": "Eli Lilly and Company",
+        "ticker": "LLY",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Eli Lilly and Company (LLY) | 10-K FY2024 | Section: Item 8. Financial Statements and Supplementary Data]\n\nItem 8.Financial Statements and Supplementary Data\nConsolidated Statements of Operations\nELI LILLY AND COMPANY AND SUBSIDIARIES\n(Dollars in millions, except per-share data, and shares in thousands)\nRevenue (Note 2) (Year Ended December 31,): 2024 = $45,042.7; 2023 = $34,124.1; 2022 = $28,541.4. Unit: millions of USD.\nCost of sales (Year Ended December 31,): 2024 = 8,418.3; 2023 = 7,082.2; 2022 = 6,629.8. Unit: millions of USD.\nResearch and development (Year Ended December 31,): 2024 = 10,990.6; 2023 = 9,313.4; 2022 = 7,190.8. Unit: thousands of shares.\nMarketing, selling, and administrative (Year Ended December 31,): 2024 = 8,593.8; 2023 = 7,403.1; 2022 = 6,440.4. Unit: thousands of shares.\nAcquired in-process research and development (Note 3) (Year Ended December 31,): 2024 = 3,280.4; 2023 = 3,799.8; 2022 = 908.5. Unit: thousands of shares.\nAsset impairment, restructuring, and other special charges (Note 5) (Year Ended December 31,): 2024 = 860.6; 2023 = 67.7; 2022 = 244.6. Unit: millions of USD.\nOther - net, (income) expense (Note 18) (Year Ended December 31,): 2024 = 218.6; 2023 = (96.7); 2022 = 320.9. Unit: millions of USD.\nIncome before income taxes (Year Ended December 31,): 2024 = 12,680.4; 2023 = 6,554.6; 2022 = 6,806.4. Unit: millions of USD."
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 4.322,
+    "generation_seconds": 5.019,
+    "refusal_reason": "",
+    "search_query": "Which products drove Eli Lilly's revenue growth in the latest year covered by its filings? (fiscal year 2024)",
+    "tickers": [
+      "LLY"
+    ],
+    "mode": "filter",
+    "answer_en": "",
+    "normalized": "Which products drove Eli Lilly's revenue growth in the latest year covered by its filings?",
+    "years": [
+      2024
+    ],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "Q06",
+    "question": "Does VinFast disclose substantial doubt about its ability to continue as a going concern?",
+    "answer": "VinFast discloses substantial doubt about its ability to continue as a going concern in its financial statements, as evidenced by the notes to the consolidated financial statements, which highlight the company's history of losses, negative cash flows from operating activities, and negative working capital. The notes also mention the Company's plans to expand and generate revenue from new geographies to mitigate net cash outflows.",
+    "citations": [
+      "S1",
+      "S3"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "VinFast Auto Ltd.",
+        "ticker": "VFS",
+        "form": "20-F",
+        "period": "FY2024",
+        "section": "Item 19. Exhibits",
+        "text": "[VinFast Auto Ltd. (VFS) | 20-F FY2024 | Section: Item 19. Exhibits]\n\nIn our opinion, the consolidated financial statements present fairly, in all material respects, the financial position of the Company as of December 31, 2024 and 2023, the results of its operations and its cash flows for each of the three years in the period ended December 31, 2024, in conformity with United States of America generally accepted accounting principles. We also have audited, in accordance with the standards of the Public Company Accounting Oversight Board (United States) (PCAOB), the Company's internal control over financial reporting as of December 31, 2024, based on criteria established in Internal Control-Integrated Framework issued by the Committee of Sponsoring Organizations of the Treadway Commission (2013 framework) and our report dated April 28, 2025 expressed an adverse opinion thereon. The Company's Ability to Continue as a Going Concern\nThe accompanying consolidated financial statements have been prepared assuming that the Company will continue as a going concern. As discussed in Note 1 to the consolidated financial statements, the Company has suffered recurring losses from operations, has a working capital deficiency, and has stated that substantial doubt exists about the Company's ability to continue as a going concern. Management's evaluation of the events and conditions and management's plans regarding these matters are also described in Note 1. The consolidated financial statements do not include any adjustments that might result from the outcome of this uncertainty. Reorganization of entities under common control\nAs discussed in Note 3 to the consolidated financial statements, the Company has retrospectively adjusted to include the historical financial statements of VinEG Green Energy Solutions Joint Stock Company and its subsidiaries since the establishment. Basis for Opinion\nThese financial statements are the responsibility of the Company's management. Our responsibility is to express an opinion on the Company's financial statements based on our audits. We are a public accounting firm registered with the PCAOB and are required to be independent with respect to the Company in accordance with the U.S. federal securities laws and the applicable rules and regulations of the Securities and Exchange Commission and the PCAOB. We conducted our audits in accordance with the standards of the PCAOB."
+      },
+      {
+        "id": "S2",
+        "company": "VinFast Auto Ltd.",
+        "ticker": "VFS",
+        "form": "20-F",
+        "period": "Event 2023-08-14",
+        "section": "Item 19. Exhibits",
+        "text": "[VinFast Auto Ltd. (VFS) | 20-F Event 2023-08-14 | Section: Item 19. Exhibits]\n\nForward-looking statements also include statements regarding the expected benefits of the Business Combination between VinFast and Black Spade. These\nforward-looking statements are based on the beliefs and assumptions of the management of Black Spade and VinFast. Although VinFast believe that such plans, intentions and expectations reflected in or suggested by these forward-looking statements are\nreasonable, VinFast cannot assure you that such plans, intentions or expectations will be achieved or realized. Forward-looking statements involve a\nnumber of risks, uncertainties and assumptions, and actual results or events may differ materially from those projected or implied in those statements. Important factors that could cause such differences include, but are not limited to: * , VinFast is a growth stage company with a history of losses, negative cash flows from operating activities and negative working capital; * , VinFast expects to require significant additional capital, which it expects to fund through additional debt and equity financing, to support its business growth, and such capital may not be available on commercially reasonable terms or at all, which may impose restrictions on capital raising activities and or other financial or operational matters or lead to dilution of your shareholding in VinFast; * , VinFast is a new entrant in the EV industry and faces risks in the marketing and sale of its EVs in international markets where it only recently began delivering; * , VinFast's ability to successfully introduce and market net products and services; * , VinFast's ability to grow and market its brand and EVs in markets outside Vietnam and manage any negative publicity which may harm its brand, reputation, public credibility and consumer confidence, including any negative publicity arising from any differences in the advertised driving range, certified driving range and actual driving performance of its EVs, which depend on various factors beyond its control, including driving habits and conditions; * , VinFast's ability to successfully compete in the highly competitive automotive industry; * , VinFast's ability to control the costs associated with its operations;"
+      },
+      {
+        "id": "S3",
+        "company": "VinFast Auto Ltd.",
+        "ticker": "VFS",
+        "form": "20-F",
+        "period": "FY2024",
+        "section": "Item 19. Exhibits",
+        "text": "[VinFast Auto Ltd. (VFS) | 20-F FY2024 | Section: Item 19. Exhibits]\n\n(d)Funding Risks and Going Concern\nIn accordance with the ASC 205-40, the Company has evaluated whether there are conditions and events, considered in the aggregate, that raise substantial doubt about the Company's ability to continue as a going concern within one year after the date that the consolidated financial statements are issued. The Company has incurred losses since inception, incurred a net loss after tax of VND77,355 billion for the year ended 31 December 2024. In addition, as of that date, the Company and its subsidiaries' accumulated losses amounted to VND267,792 billion, the Company and its subsidiaries' current liabilities also exceeded its current assets by VND106,727 billion and cash flows from operating activities were negative with the amount of VND30,468 billion for the year ended 31 December 2024. The Company prepares business plans over the next 12 months, which includes business expansion and revenue from new geographies for revenue growth and achieving gross margin improvements to minimize net cash outflows. F-18 Table of Contents\nVinFast Auto Ltd. NOTES TO THE CONSOLIDATED FINANCIAL STATEMENTS (continued)\nas of December 31, 2024 and 2023 and for the years ended December 31, 2024, 2023 and 2022 1.ORGANIZATION AND NATURE OF OPERATIONS (continued)\n(c)Funding Risks and Going Concern (continued)\nAs an early-stage growth company, the Company's ability to access capital is critical. As of December 31, 2024, the Company's principal sources of liquidity are its consolidated balance of cash and cash equivalent with amount of VND3,306.8 billion, and its access to capital, which includes: (i), Financial support from Vingroup JSC, its ultimate parent, which shall be legally valid for the period of 12 months from the issuance date of the consolidated financial statements, which is subjected to Vingroup JSC's financial capability, and additional debt financing, which is subjected to lenders' approval. (ii), On October 20, 2023, the Company entered into a three-year Standby Equity Subscription Agreement (the \"SESA\") with Yorkville."
+      },
+      {
+        "id": "S4",
+        "company": "VinFast Auto Ltd.",
+        "ticker": "VFS",
+        "form": "20-F",
+        "period": "Event 2023-08-14",
+        "section": "Item 19. Exhibits",
+        "text": "[VinFast Auto Ltd. (VFS) | 20-F Event 2023-08-14 | Section: Item 19. Exhibits]\n\nLiabilities for contingencies are\nrecorded when it is probable that a liability has been incurred and the amount of the assessment can be reasonably estimated. If the\nassessment of a contingency indicates that it is probable that a loss is incurred and the amount of the liability can be estimated, then the estimated liability is accrued in the Group's consolidated financial statements. If the assessment\nindicates that a potential loss contingency is not probable, but is reasonably possible, or is probable but cannot be estimated, then the nature of the contingent liability, together with an estimate of the range of possible loss, if determinable\nand material, would be disclosed. Loss contingencies considered remote are generally not disclosed unless they involve guarantees, in\nwhich case the nature of the guarantee would be disclosed. y), Current expected credit loss In 2016, the FASB issued ASU No. 2016-13, \"Financial Instruments - Credit Losses (Topic\n326): Measurement of Credit Losses on Financial Instruments\" (\"ASC Topic 326\"), which amends previously issued guidance regarding the impairment of financial instruments by creating an impairment model that is based on expected losses\nrather than incurred losses. The Group has early adopted this ASC Topic 326 and several associated ASUs. F-79 Table of Contents VinFast Auto Pte. Ltd. (Formerly known as VinFast Trading & Investment Pte. Ltd.) NOTES TO THE CONSOLIDATED FINANCIAL STATEMENTS (continued)\nas\nof December 31, 2022 and 2021 and for the years then ended 2., SUMMARY OF SIGNIFICANT ACCOUNTING POLICIES (continued) y), Current expected credit loss (continued) The Group's cash and cash equivalents, accounts receivable, certain\nother receivables, and other current assets are in scope of ASC Topic 326. The Group's loan receivables from related parties (entities under common control) are excluded from the scope of ASC Topic 326."
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 2.303,
+    "generation_seconds": 5.228,
+    "refusal_reason": "",
+    "search_query": "Does VinFast disclose substantial doubt about its ability to continue as a going concern?",
+    "tickers": [
+      "VFS"
+    ],
+    "mode": "filter",
+    "answer_en": "",
+    "normalized": "Does VinFast disclose substantial doubt about its ability to continue as a going concern?",
+    "years": [],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "Q07",
+    "question": "Compare how Eli Lilly and JPMorgan Chase describe risks related to artificial intelligence.",
+    "answer": "**Eli Lilly and Company (LLY):** Eli Lilly and Company (LLY) highlights that the use of artificial intelligence (AI) or other emerging technologies could adversely impact their business and financial results. They mention that the rapid advancement of these technologies presents opportunities for them in various business endeavors but also entails risks, including that AI-generated content, analyses, or recommendations they utilize could be deficient, or that their competitors may more quickly or effectively adopt AI capabilities. Additionally, they note that the effective development, management, and use of AI technologies is novel and complex, with technical challenges such as biases, errors, or inability to handle certain data types or scenarios, or to render explainable outputs. Furthermore, they highlight risks associated with the fact that the platforms providing AI models are in many cases owned and operated by emerging companies with less contractual and compliance sophistication, which may undermine their ability to effectively utilize AI or create competitive disadvantages should their competitors more skillfully make use of AI capabilities. They also mention that the use of AI technologies could lead to unintended consequences, such as cybersecurity risks or unintended biases, impact their ability to protect their confidential data and intellectual property, and expose them to intellectual property infringement claims by third parties.\n\n**JPMorgan Chase & Co. (JPM):** JPMorgan Chase & Co. (JPM) discusses the risks related to artificial intelligence (AI) in its 10-K FY2023, specifically in the section titled 'Item 1A. Risk Factors'. The company acknowledges that AI, including the use of machine learning and generative AI, can be used by malicious actors to develop more advanced social engineering attacks, such as targeted phishing attacks. Additionally, JPMorgan Chase notes that the risk of a security breach due to a cyber attack could increase due to factors such as the company's expansion of mobile banking and internet-based product offerings, advances in AI, and the potential impact of quantum computing on information security. The company also mentions that internal models and estimations, which are used for stress testing and financial statement preparation, may not be effective in all cases to identify, observe, and mitigate risk due to factors such as reliance on historical trends, limitations in forecasting uncertain outcomes, and the potential for errors in data, valuations, formulas, or algorithms.",
+    "citations": [
+      "S1",
+      "S3",
+      "S4"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "Eli Lilly and Company",
+        "ticker": "LLY",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Eli Lilly and Company (LLY) | 10-K FY2024 | Section: Item 1A. Risk Factors]\n\nIn some cases, product or indication approvals depend on the outcome of regulatory inspections of third parties on which we rely. Third-party inspection outcomes have and may in the future delay or prevent product launches and otherwise negatively affect our business. Failure of third parties to meet their contractual, regulatory, confidentiality, privacy, security, or other obligations to us, our clinical trial subjects, and our patients could have a material adverse effect on our business and could also result in non-compliance with legal or regulatory requirements or industry standards or subject us to reputational harm.\n* Our use of artificial intelligence (AI) or other emerging technologies could adversely impact our business and financial results. We deploy AI and other emerging technologies in various facets of our operations and we continue to explore further use cases for AI. The rapid advancement of these technologies presents opportunities for us in research, manufacturing, commercialization, and other business endeavors but also entails risks, including that AI-generated content, analyses, or recommendations we utilize could be deficient, or that our competitors may more quickly or effectively adopt AI capabilities. Our use of AI or other emerging technologies could also exacerbate regulatory, cybersecurity and other significant risks. Effective development, management, and use of AI technologies is novel and complex, and there are technical challenges associated with achieving desired levels of accuracy, efficiency, and reliability. The algorithms and models utilized in AI systems may have limitations, including biases, errors, or inability to handle certain data types or scenarios or to render explainable outputs. Furthermore, there are risks associated with the fact that the platforms providing AI models are in many cases owned and operated by emerging companies with less contractual and compliance sophistication. These factors may undermine our ability to effectively utilize AI or create competitive disadvantages should our competitors more skillfully make use of AI capabilities. Further, if we are unable to effectively manage the use of AI technologies by our employees, our confidential information, intellectual property, or reputation could be put at risk. The emergence of AI and other technologies may exacerbate other risks, including those related to regulatio"
+      },
+      {
+        "id": "S2",
+        "company": "Eli Lilly and Company",
+        "ticker": "LLY",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Eli Lilly and Company (LLY) | 10-K FY2023 | Section: Item 1A. Risk Factors]\n\nThe emergence of AI and other technologies, particularly generative AI, may exacerbate other risks, including those related to regulation, litigation, compliance issues, ethical concerns, confidentiality, and data privacy or security. For example, regulatory uncertainty related to AI or other emerging technologies may require significant resources to adjust business practices to comply with developing laws. Several governmental authorities have already proposed or enacted laws and other guidance governing AI, such as the proposed EU Artificial Intelligence Act. These and other developing obligations may prevent or make it harder for us to conduct or enhance our business using AI, or lead to regulatory fines, penalties, or other liability. Further, use of AI technologies could lead to unintended consequences, such as cybersecurity risks or unintended biases, impact our ability to protect our confidential data and intellectual property, and expose us to intellectual property infringement claims by third parties. Risks Related to Doing Business Internationally\n* Uneven economic growth or downturns or international trade and other global disruptions, geopolitical tensions, or disputes could adversely affect our business and operating results. Economic slowdowns could lead to decreased utilization of our products, affecting our sales. Declining tax revenues and increased government spending on other programs attributable to uneven economic growth or downturns increase the pressure on governments to reduce healthcare spending, leading to increased control of drug prices or lower utilization. Additionally, some customers, including governments or other entities reliant upon government funding and cash-pay patients, may be unable to pay for our products fully or in a timely manner. Also, if our customers, suppliers, or collaboration partners experience financial difficulties, we could experience slower customer collections, greater bad debt expense, and performance defaults by suppliers or collaboration partners. Similarly, uneven economic growth or downturns could limit our ability to access capital markets. In addition, significant portions of our business are conducted in Europe, Asia, and other international geographies."
+      },
+      {
+        "id": "S3",
+        "company": "JPMorgan Chase & Co.",
+        "ticker": "JPM",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 1A. Risk Factors",
+        "text": "[JPMorgan Chase & Co. (JPM) | 10-K FY2023 | Section: Item 1A. Risk Factors]\n\nJPMorgan Chase has experienced security breaches due to cyber attacks in the past, and it is inevitable that additional breaches will occur in the future. Any such breach could result in serious and harmful consequences for JPMorgan Chase or its clients and customers. A principal reason that JPMorgan Chase cannot provide absolute security against cyber attacks is that it may not always be possible to anticipate, detect or recognize threats to JPMorgan Chase's systems, or to implement effective preventive measures against all breaches because:\n* the techniques used in cyber attacks evolve frequently and are increasingly sophisticated, and therefore may not be recognized until launched or may go undetected for extended periods\n* cyber attacks can originate from a wide variety of sources, including JPMorgan Chase's own employees, cyber-criminals, hacktivists, well-resourced groups linked to terrorist organizations or hostile nation-states that can sustain malicious activities for extended periods, or third parties whose objective is to disrupt the operations of financial institutions more generally\n* JPMorgan Chase does not have control over the cybersecurity of the systems of the large number of clients, customers, counterparties and third-party service providers with which it does business, and\n* it is possible that a third party, after establishing a foothold on an internal network without being detected, may gain access to other networks and systems. The risk of a security breach due to a cyber attack could increase in the future due to factors such as:\n* JPMorgan Chase's ongoing expansion of its mobile banking and other internet-based product offerings and its internal use of internet-based products and applications, including those that use cloud computing services\n* advances in artificial intelligence, such as the use of machine learning and generative artificial intelligence by malicious actors to develop more advanced social engineering attacks, including targeted phishing attacks\n* the inability to maintain the security of information transmitted by JPMorgan Chase due to advances in quantum computing that may counteract or nullify existing information protections, and\n* the acquisition and integration of new businesses. 22"
+      },
+      {
+        "id": "S4",
+        "company": "JPMorgan Chase & Co.",
+        "ticker": "JPM",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 1A. Risk Factors",
+        "text": "[JPMorgan Chase & Co. (JPM) | 10-K FY2023 | Section: Item 1A. Risk Factors]\n\nJPMorgan Chase also uses internal models and estimations as a basis for its stress testing and in connection with the preparation of its financial statements under U.S. generally accepted accounting principles (\"U.S. GAAP\"). These models and estimations are based on a variety of assumptions and historical trends, and are periodically reviewed and modified as necessary. The models and estimations that JPMorgan Chase uses, including those that use machine learning, artificial intelligence or quantum computing, may not be effective in all cases to identify, observe and mitigate risk due to a variety of factors, such as:\n* reliance on historical trends that may not persist in the future, including assumptions underlying the models and estimations such as correlations among certain market indicators or asset prices\n* inherent limitations associated with forecasting uncertain economic and financial outcomes\n* historical trend information may be incomplete, or may not be indicative of severely negative market conditions such as extreme volatility, dislocation or lack of liquidity\n* sudden illiquidity in markets or declines in prices of certain loans and securities may make it more difficult to value certain financial instruments\n* technology that is introduced to run models or estimations may not perform as expected, or may not be well understood by the personnel using the technology\n* models and estimations may contain erroneous data, valuations, formulas or algorithms, and * review processes may fail to detect flaws in models and estimations. JPMorgan Chase may experience unexpected losses if models, estimates or judgments used or applied in connection with its risk management activities or the preparation of its financial statements are inadequate or incorrect. For example, where quoted market prices are not available for certain financial instruments that require a determination of their fair value, JPMorgan Chase may make fair value determinations based on internally developed models or other means which ultimately rely to some degree on management estimates and judgment. In addition, JPMorgan Chase may experience increased uncertainty in its estimates if assets acquired differ from those used to develop those models, which may lead to unexpected losses."
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 2.931,
+    "generation_seconds": 17.061,
+    "refusal_reason": "",
+    "search_query": "Compare how Eli Lilly and JPMorgan Chase describe risks related to artificial intelligence.",
+    "tickers": [
+      "LLY",
+      "JPM"
+    ],
+    "mode": "per_company",
+    "answer_en": "",
+    "normalized": "Compare how Eli Lilly and JPMorgan Chase describe risks related to artificial intelligence.",
+    "years": [],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "Q08",
+    "question": "What geopolitical risks does TSMC describe related to Taiwan?",
+    "answer": "Taiwan Semiconductor Manufacturing Co., Ltd. (TSMC) describes several geopolitical risks related to Taiwan, including changes in laws, rules, and regulations in key areas such as intellectual property, labor, antitrust, export control, import restrictions, and trade barriers or disputes. The company also mentions that deterioration in general political, economic, financial, or social conditions, military conflicts, the risk of outbreak of war or hostilities, terrorism events, security risks, social unrest, health conditions, and possible disruptions in transportation networks in various jurisdictions could have an adverse impact on their business and results of operations. Furthermore, any major change in economic, fiscal, and/or trade policies in the U.S., which is a major jurisdiction from which they derive a substantial portion of their revenue, could severely affect their business, financial condition, and results of operations.",
+    "citations": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "Taiwan Semiconductor Manufacturing Co., Ltd.",
+        "ticker": "TSM",
+        "form": "20-F",
+        "period": "FY2023",
+        "section": "Full Filing Narrative",
+        "text": "[Taiwan Semiconductor Manufacturing Co., Ltd. (TSM) | 20-F FY2023 | Section: Full Filing Narrative]\n\nOur global manufacturing, design and sales activities subject us to risks associated with political, economic, financial, military or other conditions or developments in various jurisdictions, including in particular the R.O.C., as well as in international trade, which could negatively affect our business and financial status and therefore the market value of your investment. The majority of our principal executive officers and our principal production facilities are located in the R.O.C., and the majority of our net revenue is derived from our operations in the R.O.C. In addition, we have operations worldwide and a significant percentage of our revenue comes from sales to locations outside the R.O.C. Operating in the R.O.C. and overseas exposes us to changes in laws, rules, regulations and the enforcements of such laws, rules and regulations in certain key areas that could have a material impact on our operations, such as intellectual property, labor, antitrust, export control, import restrictions, and trade barriers or disputes. In addition, deterioration in general political, economic, financial or social conditions, military conflicts, the risk of outbreak of war or hostilities, terrorism events, security risks, social unrest, health conditions and possible disruptions in transportation networks in the various jurisdictions in which we operate or elsewhere, could have an adverse impact on our business and results of operations as well as the market price and the liquidity of our ADSs and common shares. Furthermore, any major change in economic, fiscal and/or trade policies in the U.S. from which we derive a substantial portion of our revenue or in another major jurisdiction could severely affect our business, financial condition and results of operations. For example, recent political and trade tensions among major economies as well as military conflicts (such as the conflict in Ukraine since early 2022) have resulted in the imposition of trade barriers, such as sanctions and import and export controls, which could increase our manufacturing costs, limit our access to certain supplies, make our pricing less competitive, and limit our ability to offer our products and services in some markets or source key materials and key production equipment, which may have adverse direct or indirect effects on our sales."
+      },
+      {
+        "id": "S2",
+        "company": "Taiwan Semiconductor Manufacturing Co., Ltd.",
+        "ticker": "TSM",
+        "form": "20-F",
+        "period": "FY2022",
+        "section": "Full Filing Narrative",
+        "text": "[Taiwan Semiconductor Manufacturing Co., Ltd. (TSM) | 20-F FY2022 | Section: Full Filing Narrative]\n\nIn addition, the financial markets have viewed certain past developments in relations between the R.O.C. and the P.R.C. as occasions to depress general market prices of the securities of R.O.C. companies, including our own. Also, the R.O.C. government has not lifted some trade and investment restrictions imposed on R.O.C. companies on the amount and types of certain investments that can be made in the P.R.C. Our plans, investment applications and/or any relevant regulatory approvals to establish or possibly expand operations in the P.R.C. may be delayed, interrupted, suspended or cancelled due to unforeseeable social and political factors in the R.O.C. or the P.R.C., and these potential operational risks can be aggravated by applicable export controls which impose license requirements on our P.R.C. fab's acquisition of certain manufacturing tools. 4 Table of Contents If we are unable to successfully manage the complexity of our global operations and deal with the challenges and risks related to our overseas expansion, our business, financial condition and results of operations could be adversely affected. We have multiple expansion projects that are currently underway, including the design and construction of new fabs worldwide. Global expansion has required and will continue to require considerable managerial, financial and other resources. We expect to face particular challenges in global expansion and operations, including but not limited to: * , higher costs associated with construction of new fabs, establishing supply chains for various materials in different overseas locations, the impact on our ability to sustain our current level of productivity and manufacturing efficiency provided by our ecosystem of interconnected semiconductor fabs, employees and suppliers in the R.O.C., and recruiting and retaining talent in various overseas locations; * , labor shortages, interruptions in the supply chains for various materials, and construction issues, which could substantially delay the completion of our expansion projects, and could further result in substantial additional costs or failure to meet our capacity expansion plans;"
+      },
+      {
+        "id": "S3",
+        "company": "Taiwan Semiconductor Manufacturing Co., Ltd.",
+        "ticker": "TSM",
+        "form": "20-F",
+        "period": "FY2024",
+        "section": "Full Filing Narrative",
+        "text": "[Taiwan Semiconductor Manufacturing Co., Ltd. (TSM) | 20-F FY2024 | Section: Full Filing Narrative]\n\nAny future systemic political, economic or financial crisis or market volatility, including but not limited to interest rate and foreign exchange rate fluctuations, inflation or deflation or changes in economic, fiscal and monetary policies in major economies, could cause revenue or profits for the semiconductor industry as a whole to decline dramatically. If the economic conditions or financial conditions of our customers were to deteriorate, the demand for our products and services may decrease and additional accounting related allowances may be required, which could reduce our operating income and net income. In addition, sufficient external financing may not be available to us on a timely basis, on commercially reasonable terms to us, or at all. If sufficient external financing is not available when we need such financing to meet our capital requirements, we may be forced to curtail our expansion, modify plans or delay the deployment of new or expanded services until we obtain such financing. In conclusion, any of these events, including any future global systemic crisis or further escalation of trade tensions as described above, could materially and adversely affect our results of operations. Our global manufacturing, design and sales activities subject us to risks associated with political, economic, financial, military or other conditions or developments in various jurisdictions, including in particular the R.O.C., as well as in international trade, which could negatively affect our business and financial status and therefore the market value of your investment. The majority of our principal executive officers and our principal production facilities are located in the R.O.C., and the majority of our net revenue is derived from our operations in the R.O.C. In addition, we have operations worldwide and a significant percentage of our revenue comes from sales to locations outside the R.O.C. Operating in the R.O.C. and overseas exposes us to changes in laws, rules, regulations and the enforcements of such laws, rules and regulations in certain key areas that could have a material impact on our operations, such as intellectual property, labor, antitrust, export control, import restrictions, and trade barriers or disputes."
+      },
+      {
+        "id": "S4",
+        "company": "Taiwan Semiconductor Manufacturing Co., Ltd.",
+        "ticker": "TSM",
+        "form": "20-F",
+        "period": "FY2024",
+        "section": "Full Filing Narrative",
+        "text": "[Taiwan Semiconductor Manufacturing Co., Ltd. (TSM) | 20-F FY2024 | Section: Full Filing Narrative]\n\n* , the increased competition from other companies; * , overcapacity in the semiconductor industry; * , our reliance on certain major customers; * , the reliability of our information technology systems and resilience to any cyberattacks; * , our ability to maintain control over expansion and facility modifications; * , our ability to generate growth and profitability; * , our ability to hire and retain qualified personnel; * , our ability to acquire required equipment and supplies necessary to meet business needs; * , our ability to protect our technologies, intellectual property (\"IP\") rights and third-party licenses; * , disruptive events or industrial accidents; * , shortages or increased prices of power and other utilities; and * , fluctuations in foreign currency rates, in particular, any material appreciation of the NT dollar against the U.S. dollar, and our ability to manage such risks. 1 Table of Contents Forward-looking statements include, but are not limited to, statements regarding our strategy and future plans, future business condition and financial results, our capital expenditure plans, our capacity management plans, expectations as to the commercial production using 2-nanometer and more advanced technologies, technological upgrades, investment in research and development, future market demand, future regulatory or other developments in our industry, business expansion plans or new investments as well as business acquisitions and financing plans. If any one or more of the assumptions underlying the industry or market data turns out to be incorrect, actual results may differ from the projections based on these assumptions. You should not place undue reliance on these forward-looking statements. Please see \"Item 3. Key Information - Risk Factors\" for a further discussion of certain factors that may cause actual results to differ materially from those indicated by our forward-looking statements. As used in this annual report, all references to \"we,\" \"us,\" the \"Company\" and \"TSMC\" are to Taiwan Semiconductor Manufacturing Company Limited and its consolidated subsidiaries. EXCHANGE RATES\nWe publish our financial statements in New Taiwan dollars, the lawful currency of the R.O.C."
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 1.669,
+    "generation_seconds": 10.813,
+    "refusal_reason": "",
+    "search_query": "What geopolitical risks does TSMC describe related to Taiwan?",
+    "tickers": [
+      "TSM"
+    ],
+    "mode": "filter",
+    "answer_en": "",
+    "normalized": "What geopolitical risks does TSMC describe related to Taiwan?",
+    "years": [],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "Q09",
+    "question": "Microsoft gặp những rủi ro cạnh tranh nào trong mảng điện toán đám mây?",
+    "answer": "Microsoft gặp nhiều rủi ro cạnh tranh trong mảng điện toán đám mây, bao gồm phát triển phần mềm và thiết bị mới bởi các đối thủ, triển khai các dịch vụ đám mây khác nhau cho người tiêu dùng và doanh nghiệp, và sự phát triển của các thiết bị và dạng cấu hình mà khách hàng ưa chuộng. Thêm vào đó, các áp lực cạnh tranh như trên có thể gây ra giảm lượng bán hàng, giảm giá và/hoặc tăng chi phí hoạt động, như nghiên cứu và phát triển, tiếp thị và các khoản khích lệ bán hàng, có thể gây ảnh hưởng đến tình trạng tài chính và kết quả hoạt động. Microsoft còn phải chịu các khoản chi phí lớn để xây dựng và duy trì cơ sở hạ tầng để hỗ trợ các dịch vụ đám mây, điều này sẽ làm giảm biên lợi nhuận hoạt động.",
+    "citations": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "Microsoft Corporation",
+        "ticker": "MSFT",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Microsoft Corporation (MSFT) | 10-K FY2024 | Section: Item 1A. Risk Factors]\n\nBusiness model competition Companies compete with us based on a growing variety of business models. * A material part of our business involves cloud-based services available across the spectrum of computing devices. Our competitors continue to develop and deploy cloud-based services for consumers and business customers, and pricing and delivery models are evolving. We and our competitors are devoting significant resources to develop and deploy our cloud-based strategies. * We are investing in artificial intelligence (\"AI\") across the entire company and infusing generative AI capabilities into our consumer and commercial offerings. We expect AI technology and services to be a highly competitive and rapidly evolving market, and new competitors continue to enter the market. We will bear significant development and operational costs to build and support the AI models, services, platforms, and infrastructure necessary to meet the needs of our customers. To compete effectively we must also be responsive to technological change, new and potential regulatory developments, and public scrutiny. * Even as we transition more of our business to infrastructure-, platform-, and software-as-a-service business model, the license-based proprietary software model generates a substantial portion of our software revenue. We bear the costs of converting original ideas into software products through investments in research and development, offsetting these costs with the revenue received from licensing our products. Many of our competitors also develop and sell software to businesses and consumers under this model. * Other competitors develop and offer free applications, online services, and content, and make money by selling third-party advertising. Advertising revenue funds development of products and services these competitors provide to users at little or no cost, competing directly with our revenue-generating products. * Some companies compete with us by modifying and then distributing open source software at little or no cost to end users, using open source AI models, and earning revenue on advertising or integrated products and services. These firms do not bear the full costs of research and development for the open source products. Some open source products mimic the features and functionality of our products."
+      },
+      {
+        "id": "S2",
+        "company": "Microsoft Corporation",
+        "ticker": "MSFT",
+        "form": "10-K",
+        "period": "FY2025",
+        "section": "Item 5. Market for Common Equity",
+        "text": "[Microsoft Corporation (MSFT) | 10-K FY2025 | Section: Item 5. Market for Common Equity]\n\nAt Microsoft, we push the boundaries of what is possible through a broad range of research and development activities that seek to identify and address the changing demands of customers and users, industry trends, and competitive forces. Microsoft and OpenAI maintain a long-term strategic partnership originally established in 2019. Microsoft is a major investor in OpenAI, and the companies have reciprocal revenue-sharing arrangements. We hold rights to OpenAI's intellectual property, including models and infrastructure, for integration into our products. The OpenAI API is exclusive to Azure, runs on Azure, and is available through the Azure OpenAI Service. We also have a right of first refusal on OpenAI's new capacity needs. 35 PART II\nItem 7 Economic Conditions, Challenges, and Risks\nThe markets for software, devices, and cloud-based services are dynamic and highly competitive. Our competitors are developing new software and devices, while also deploying competing cloud-based services for consumers and businesses. The devices and form factors customers prefer evolve rapidly, influencing how users access services in the cloud and, in some cases, the user's choice of which suite of cloud-based services to use. Aggregate demand for our software, services, and devices is also correlated to global macroeconomic and geopolitical factors, which remain dynamic. We must continue to evolve and adapt over an extended time in pace with this changing environment. The investments we are making in cloud and AI infrastructure and devices will continue to increase our operating costs and may decrease our operating margins. We continue to identify and evaluate opportunities to expand our datacenter locations and increase our server capacity to meet the evolving needs of our customers, particularly given the growing demand for AI services. Our datacenters depend on the availability of permitted and buildable land, predictable energy, networking supplies, and servers, including graphics processing units (\"GPUs\") and other components. Our devices are primarily manufactured by third-party contract manufacturers. For the majority of our products, we have the ability to use other manufacturers if a current vendor becomes unavailable or unable to meet our requirements. However, some of our products contain certain components for which there are very few qualified suppliers."
+      },
+      {
+        "id": "S3",
+        "company": "Microsoft Corporation",
+        "ticker": "MSFT",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Microsoft Corporation (MSFT) | 10-K FY2024 | Section: Item 1A. Risk Factors]\n\n* Some companies compete with us by modifying and then distributing open source software at little or no cost to end users, using open source AI models, and earning revenue on advertising or integrated products and services. These firms do not bear the full costs of research and development for the open source products. Some open source products mimic the features and functionality of our products. The competitive pressures described above may cause decreased sales volumes, price reductions, and/or increased operating costs, such as for research and development, marketing, and sales incentives, which may adversely affect our financial condition and results of operations. Our focus on cloud-based and AI services presents execution and competitive risks. We are incurring significant costs to build and maintain infrastructure to support cloud computing and AI services. These costs will reduce the operating margins. Whether we succeed in cloud-based and AI services depends on our execution in several areas, including: * Continuing to bring to market compelling cloud-based and AI experiences and products that generate increasing traffic and market share. * Maintaining the utility, compatibility, and performance of our cloud-based and AI services on the growing array of computing devices, including PCs, smartphones, tablets, gaming consoles, and other devices. * Continuing to enhance the attractiveness of our cloud platforms to third-party developers. * Ensuring our cloud-based services meet the reliability expectations and specific requirements of our customers and maintain the security of their data as well as help them meet their own compliance needs. * Making our suite of cloud-based services platform-agnostic, available on a wide range of devices and ecosystems, including those of our competitors. It is uncertain whether our strategies will continue to attract users or generate the revenue required to succeed. If we are not effective in executing organizational and technical changes to increase efficiency and accelerate innovation, or if we fail to generate sufficient usage of our new products and services, we may not grow revenue in line with the infrastructure and development investments described above. This may adversely affect our operations, financial condition, and results of operations. 21 PART I\nItem 1A Our AI systems offer users powerful tools and capabilities. However,"
+      },
+      {
+        "id": "S4",
+        "company": "Microsoft Corporation",
+        "ticker": "MSFT",
+        "form": "10-Q",
+        "period": "Q-2025-10",
+        "section": "Part II - Item 1A. Risk Factors",
+        "text": "[Microsoft Corporation (MSFT) | 10-Q Q-2025-10 | Section: Part II - Item 1A. Risk Factors]\n\nThey may also be able to claim security and performance benefits from their vertically-integrated offer. We also offer some vertically-integrated hardware and software products and services. Shifting a portion of our business to a vertically-integrated model may increase our cost of revenue and reduce our operating margins. * We derive substantial revenue from licenses of Windows operating systems on PCs. We face significant competition from competing platforms developed for new devices and form factors such as smartphones and tablets. These devices compete on multiple bases including price and the perceived utility of the device and its platform. Users continue to turn to these devices to perform functions that in the past were performed by PCs. Even if many users view these devices as complementary to a PC, the prevalence of these devices may make it more difficult to attract application developers to our PC operating system platforms. Competing with operating systems licensed at low or no cost may decrease our PC operating system margins. Popular products or services offered on competing platforms could increase their competitive strength. In addition, some of our devices compete with products made by our OEM partners, which may affect their commitment to our platform. 43 PART II\nItem 1A * Competing platforms have content and application marketplaces with scale and significant installed bases. The variety and utility of content and applications available on a platform are important to device purchasing decisions. Users may incur costs to move data and buy new content and applications when switching platforms. To compete, we must successfully enlist developers to write applications for our platform and ensure that these applications have high quality, security, customer appeal, and value. Efforts to compete with competitors' content and application marketplaces may increase our cost of revenue and lower our operating margins. Competitors' rules governing their content and applications marketplaces may restrict our ability to distribute products and services through them in accordance with our technical and business model objectives. For all of these reasons, we may not be able to compete successfully against our current and future competitors, which could adversely affect our business, operations, financial condition, and results of operations. Business model comp"
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 1.846,
+    "generation_seconds": 13.699,
+    "refusal_reason": "",
+    "search_query": "What competitive risks does Microsoft face in the cloud computing segment?",
+    "tickers": [
+      "MSFT"
+    ],
+    "mode": "filter",
+    "answer_en": "Microsoft faces several competitive risks in the cloud computing segment, including the development of new software and devices by competitors, the deployment of competing cloud-based services for consumers and businesses, and the evolving nature of devices and form factors that customers prefer. Additionally, the competitive pressures described above may cause decreased sales volumes, price reductions, and/or increased operating costs, such as for research and development, marketing, and sales incentives, which may adversely affect their financial condition and results of operations. Microsoft is also incurring significant costs to build and maintain infrastructure to support cloud computing services, which will reduce their operating margins.",
+    "normalized": "Microsoft gặp những rủi ro cạnh tranh nào trong mảng điện toán đám mây?",
+    "years": [],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "Q10",
+    "question": "Giá cổ phiếu NVIDIA hôm nay là bao nhiêu?",
+    "answer": "Từ chối: Kho dữ liệu chỉ chứa báo cáo tài chính SEC lịch sử (10-K, 10-Q, 20-F), không có dữ liệu giá cổ phiếu/crypto theo ngày hoặc thời gian thực nên hệ thống không đưa ra con số giá hiện tại. (Để xem giá crypto thời gian thực, vui lòng dùng Dashboard Phần III.)",
+    "citations": [],
+    "sources": [],
+    "status": "out_of_scope_realtime",
+    "retrieval_seconds": 0.0,
+    "generation_seconds": 0.0,
+    "refusal_reason": "Ngoài phạm vi — Giá thị trường thời gian thực",
+    "search_query": "",
+    "tickers": [],
+    "mode": "baseline",
+    "answer_en": "",
+    "normalized": "",
+    "years": [],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "N1",
+    "question": "Doanh thu và lợi nhuận ròng của NVIDIA năm 2025",
+    "answer": "",
+    "citations": [
+      "S1",
+      "S2"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "NVIDIA Corporation",
+        "ticker": "NVDA",
+        "form": "10-K",
+        "period": "FY2025",
+        "section": "Item 15. Exhibits and Financial Statement Schedules",
+        "text": "[NVIDIA Corporation (NVDA) | 10-K FY2025 | Section: Item 15. Exhibits and Financial Statement Schedules]\n\nThe principal considerations for our determination that performing procedures relating to the valuation of inventories, specifically the provisions for excess or obsolete inventories and excess product purchase commitments, is a critical audit matter are the significant judgment by management when developing provisions for excess or obsolete inventories and excess product purchase commitments, including developing assumptions related to future demand and market conditions.\nThis in turn led to significant auditor judgment, subjectivity, and effort in performing procedures and evaluating management's assumptions related to future demand and market conditions.\nAddressing the matter involved performing procedures and evaluating audit evidence in connection with forming our overall opinion on the consolidated financial statements.\nThese procedures included testing the effectiveness of controls relating to management's provisions for excess or obsolete inventories and excess product purchase commitments, including controls over management's assumptions related to future demand and market conditions.\nThese procedures also included, among others, testing management's process for developing the provisions for excess or obsolete inventories and excess product purchase commitments; evaluating the appropriateness of management's approach; testing the completeness and accuracy of underlying data used in the approach; and evaluating the reasonableness of management's assumptions related to future demand and market conditions.\nEvaluating management's assumptions related to future demand and market conditions involved evaluating whether the assumptions used by management were reasonable considering (i) current and past results, including historical product life cycle, (ii) the consistency with external market and industry data, and (iii) changes in technology.\n/s/ PricewaterhouseCoopers LLP\nSan Jose, California\nFebruary 26, 2025\nWe have served as the Company's auditor since 2004.\n51\nTable of Contents\nNVIDIA Corporation and Subsidiaries\nConsolidated Statements of Income\n(In millions, except per share data)\nRevenue (Year Ended): Jan 26, 2025 = $130,497; Jan 28, 2024 = $60,922; Jan 29, 2023 = $26,974. Unit: millions of USD.\nCost of revenue (Year Ended): Jan 26, 2025 = 32,639; Jan 28, 2024 = 16,621; Jan 29, 2023 = 11,618. Unit: millions of USD."
+      },
+      {
+        "id": "S2",
+        "company": "NVIDIA Corporation",
+        "ticker": "NVDA",
+        "form": "10-K",
+        "period": "FY2025",
+        "section": "Item 15. Exhibits and Financial Statement Schedules",
+        "text": "[NVIDIA Corporation (NVDA) | 10-K FY2025 | Section: Item 15. Exhibits and Financial Statement Schedules]\n\nOther, net (Year Ended): Jan 26, 2025 = 1,034; Jan 28, 2024 = 237; Jan 29, 2023 = (48). Unit: millions of USD.\nOther income (expense), net (Year Ended): Jan 26, 2025 = 2,573; Jan 28, 2024 = 846; Jan 29, 2023 = (43). Unit: millions of USD.\nIncome before income tax (Year Ended): Jan 26, 2025 = 84,026; Jan 28, 2024 = 33,818; Jan 29, 2023 = 4,181. Unit: millions of USD.\nIncome tax expense (benefit) (Year Ended): Jan 26, 2025 = 11,146; Jan 28, 2024 = 4,058; Jan 29, 2023 = (187). Unit: millions of USD.\nNet income (Year Ended): Jan 26, 2025 = $72,880; Jan 28, 2024 = $29,760; Jan 29, 2023 = $4,368. Unit: millions of USD.\nBasic earnings per share (Year Ended): Jan 26, 2025 = $2.97; Jan 28, 2024 = $1.21; Jan 29, 2023 = $0.18. Unit: USD per share.\nDiluted earnings per share (Year Ended): Jan 26, 2025 = $2.94; Jan 28, 2024 = $1.19; Jan 29, 2023 = $0.17. Unit: USD per share.\nBasic shares (Year Ended): Jan 26, 2025 = 24,555; Jan 28, 2024 = 24,690; Jan 29, 2023 = 24,870. Unit: shares.\nDiluted shares (Year Ended): Jan 26, 2025 = 24,804; Jan 28, 2024 = 24,940; Jan 29, 2023 = 25,070. Unit: shares.\nSee accompanying Notes to the Consolidated Financial Statements.\n52\nTable of Contents\nNVIDIA Corporation and Subsidiaries\nConsolidated Statements of Comprehensive Income\n(In millions)"
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 0.005,
+    "generation_seconds": 0.0,
+    "refusal_reason": "",
+    "search_query": "",
+    "tickers": [
+      "NVDA"
+    ],
+    "mode": "table",
+    "answer_en": "",
+    "normalized": "Doanh thu và lợi nhuận ròng của NVIDIA năm 2025",
+    "years": [
+      2025
+    ],
+    "figure_note": "",
+    "year_note": "",
+    "rows": [
+      {
+        "ticker": "NVDA",
+        "metric": "revenue",
+        "year": 2025,
+        "value": 130497.0,
+        "text": "130,497 tỷ USD",
+        "change": 114.20340763599354,
+        "vietnamese": true,
+        "sources": [
+          "S1"
+        ],
+        "lines": [
+          "Revenue (Year Ended): Jan 26, 2025 = $130,497; Jan 28, 2024 = $60,922; Jan 29, 2023 = $26,974. Unit: millions of USD."
+        ]
+      },
+      {
+        "ticker": "NVDA",
+        "metric": "net_income",
+        "year": 2025,
+        "value": 72880.0,
+        "text": "72,880 tỷ USD",
+        "change": 144.89247311827955,
+        "vietnamese": true,
+        "sources": [
+          "S2"
+        ],
+        "lines": [
+          "Net income (Year Ended): Jan 26, 2025 = $72,880; Jan 28, 2024 = $29,760; Jan 29, 2023 = $4,368. Unit: millions of USD."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N2",
+    "question": "Công ty nào có doanh thu cao nhất năm 2024?",
+    "answer": "",
+    "citations": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6",
+      "S7",
+      "S8",
+      "S9",
+      "S10",
+      "S11",
+      "S12",
+      "S13"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "Amazon.com, Inc.",
+        "ticker": "AMZN",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Full Filing Narrative",
+        "text": "[Amazon.com, Inc. (AMZN) | 10-K FY2024 | Section: Full Filing Narrative]\n\nOperating income (loss) (Year Ended December 31,): 2022 = $(7,746); 2023 = $(2,656); 2024 = $3,792. Unit: millions of USD.\nNet sales (Year Ended December 31,): 2022 = $80,096; 2023 = $90,757; 2024 = $107,556. Unit: millions of USD.\nOperating expenses (Year Ended December 31,): 2022 = 57,255; 2023 = 66,126; 2024 = 67,722. Unit: millions of USD.\nOperating income (Year Ended December 31,): 2022 = $22,841; 2023 = $24,631; 2024 = $39,834. Unit: millions of USD.\nNet sales (Year Ended December 31,): 2022 = $513,983; 2023 = $574,785; 2024 = $637,959. Unit: millions of USD.\nOperating expenses (Year Ended December 31,): 2022 = 501,735; 2023 = 537,933; 2024 = 569,366. Unit: millions of USD.\nOperating income (Year Ended December 31,): 2022 = 12,248; 2023 = 36,852; 2024 = 68,593. Unit: millions of USD.\nTotal non-operating income (expense) (Year Ended December 31,): 2022 = (18,184); 2023 = 705; 2024 = 21. Unit: millions of USD.\nBenefit (provision) for income taxes (Year Ended December 31,): 2022 = 3,217; 2023 = (7,120); 2024 = (9,265). Unit: millions of USD.\nEquity-method investment activity, net of tax (Year Ended December 31,): 2022 = (3); 2023 = (12); 2024 = (101). Unit: millions of USD."
+      },
+      {
+        "id": "S2",
+        "company": "Apple Inc.",
+        "ticker": "AAPL",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Apple Inc. (AAPL) | 10-K FY2024 | Section: Item 8. Financial Statements and Supplementary Data]\n\nItem 8.\nFinancial Statements and Supplementary Data\nIndex to Consolidated Financial Statements, Page\nConsolidated Statements of Operations for the years ended September 28, 2024, September 30, 2023 and September 24, 2022, 29\nConsolidated Statements of Comprehensive Income for the years ended September 28, 2024, September 30, 2023 and September 24, 2022, 30\nConsolidated Balance Sheets as of September 28, 2024 and September 30, 2023, 31\nConsolidated Statements of Shareholders' Equity for the years ended September 28, 2024, September 30, 2023 and September 24, 2022, 32\nConsolidated Statements of Cash Flows for the years ended September 28, 2024, September 30, 2023 and September 24, 2022, 33\nNotes to Consolidated Financial Statements, 34\nReports of Independent Registered Public Accounting Firm, 48\nAll financial statement schedules have been omitted, since the required information is not applicable or is not present in amounts sufficient to require submission of the schedule, or because the information required is included in the consolidated financial statements and accompanying notes.\nApple Inc.\n(In millions, except number of shares, which are reflected in thousands, and per-share amounts)\nProducts (Years ended): September 28,2024 = $294,866; September 30,2023 = $298,085; September 24,2022 = $316,199. Unit: thousands of shares.\nServices (Years ended): September 28,2024 = 96,169; September 30,2023 = 85,200; September 24,2022 = 78,129. Unit: thousands of shares.\nTotal net sales (Years ended): September 28,2024 = 391,035; September 30,2023 = 383,285; September 24,2022 = 394,328. Unit: millions of USD.\nProducts (Years ended): September 28,2024 = 185,233; September 30,2023 = 189,282; September 24,2022 = 201,471. Unit: thousands of shares."
+      },
+      {
+        "id": "S3",
+        "company": "Alphabet Inc.",
+        "ticker": "GOOGL",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Alphabet Inc. (GOOGL) | 10-K FY2024 | Section: Item 8. Financial Statements and Supplementary Data]\n\nOther long-term liabilities (As of December 31,): 2023 = 4,395; 2024 = 4,694. Unit: millions of USD.\nTotal liabilities (As of December 31,): 2023 = 119,013; 2024 = 125,172. Unit: millions of USD.\nPreferred stock, $0.001 par value per share, 100 shares authorized; no shares issued and outstanding (As of December 31,): 2023 = 0; 2024 = 0. Unit: USD per share.\nAccumulated other comprehensive income (loss) (As of December 31,): 2023 = (4,402); 2024 = (4,800). Unit: millions of USD.\nRetained earnings (As of December 31,): 2023 = 211,247; 2024 = 245,084. Unit: millions of USD.\nTotal stockholders' equity (As of December 31,): 2023 = 283,379; 2024 = 325,084. Unit: millions of USD.\nTotal liabilities and stockholders' equity (As of December 31,): 2023 = $402,392; 2024 = $450,256. Unit: millions of USD.\nSee accompanying notes.\n52.\nTable of Contents, Alphabet Inc.\nAlphabet Inc.\n(in millions, except per share amounts)\nRevenues (Year Ended December 31,): 2022 = $282,836; 2023 = $307,394; 2024 = $350,018. Unit: millions of USD.\nCost of revenues (Year Ended December 31,): 2022 = 126,203; 2023 = 133,332; 2024 = 146,306. Unit: millions of USD.\nResearch and development (Year Ended December 31,): 2022 = 39,500; 2023 = 45,427; 2024 = 49,326. Unit: millions of USD.\nSales and marketing (Year Ended December 31,): 2022 = 26,567; 2023 = 27,917; 2024 = 27,808. Unit: millions of USD."
+      },
+      {
+        "id": "S4",
+        "company": "Microsoft Corporation",
+        "ticker": "MSFT",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Microsoft Corporation (MSFT) | 10-K FY2024 | Section: Item 8. Financial Statements and Supplementary Data]\n\nITEM 8.\nFINANCIAL STATEMENTS AND SUPPLEMENTARY DATA\nINCOME STATEMENTS\nProduct ((In millions, except per share amounts)): 2024 = $64,773; 2023 = $64,699; 2022 = $72,732. Unit: USD per share.\nService and other ((In millions, except per share amounts)): 2024 = 180,349; 2023 = 147,216; 2022 = 125,538. Unit: USD per share.\nTotal revenue ((In millions, except per share amounts)): 2024 = 245,122; 2023 = 211,915; 2022 = 198,270. Unit: USD per share.\nProduct ((In millions, except per share amounts)): 2024 = 15,272; 2023 = 17,804; 2022 = 19,064. Unit: USD per share.\nService and other ((In millions, except per share amounts)): 2024 = 58,842; 2023 = 48,059; 2022 = 43,586. Unit: USD per share.\nTotal cost of revenue ((In millions, except per share amounts)): 2024 = 74,114; 2023 = 65,863; 2022 = 62,650. Unit: USD per share.\nGross margin ((In millions, except per share amounts)): 2024 = 171,008; 2023 = 146,052; 2022 = 135,620. Unit: USD per share.\nResearch and development ((In millions, except per share amounts)): 2024 = 29,510; 2023 = 27,195; 2022 = 24,512. Unit: USD per share.\nSales and marketing ((In millions, except per share amounts)): 2024 = 24,456; 2023 = 22,759; 2022 = 21,825. Unit: USD per share.\nGeneral and administrative ((In millions, except per share amounts)): 2024 = 7,609; 2023 = 7,575; 2022 = 5,900. Unit: USD per share."
+      },
+      {
+        "id": "S5",
+        "company": "JPMorgan Chase & Co.",
+        "ticker": "JPM",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 15. Exhibits and Financial Statement Schedules",
+        "text": "[JPMorgan Chase & Co. (JPM) | 10-K FY2024 | Section: Item 15. Exhibits and Financial Statement Schedules]\n\n47\npage 48 not used\n48\nTable of contents\nFinancial:, Audited financial statements:\n50, Three-Year Summary of Consolidated Financial Highlights, 168, Management's Report on Internal Control Over Financial Reporting\n51, Five-Year Stock Performance, 169, Report of Independent Registered Public Accounting Firm\nManagement's discussion and analysis:, 172, Consolidated Financial Statements\n52, Introduction, 177, Notes to Consolidated Financial Statements\n54, Executive Overview\n59, Consolidated Results of Operations\n63, Consolidated Balance Sheets and Cash Flows Analysis, Supplementary information:\n67, Explanation and Reconciliation of the Firm's Use of Non-GAAP Financial Measures, 322, Distribution of assets, liabilities and stockholders' equity; interest rates and interest differentials\n70, Business Segment & Corporate Results, 327, Glossary of Terms and Acronyms\n91, Firmwide Risk Management\n96, Strategic Risk Management\n97, Capital Risk Management\n108, Liquidity Risk Management\n117, Credit and Investment Risk Management\n141, Market Risk Management\n150, Country Risk Management\n152, Climate Risk Management\n153, Operational Risk Management\n161, Critical Accounting Estimates Used by the Firm\n165, Accounting and Reporting Developments\n167, Forward-Looking Statements\nJPMorgan Chase & Co./2024 Form 10-K, 49\nFinancial\nTHREE-YEAR SUMMARY OF CONSOLIDATED FINANCIAL HIGHLIGHTS (unaudited)\nTotal net revenue (As of or for the year ended December 31,(in millions, except per share, ratio, employee data and where otherwise noted)): 2024 = $177,556; 2023 = (e); 2022 = $158,104. Unit: USD per share.\nTotal noninterest expense (As of or for the year ended December 31,(in millions, except per share, ratio, employee data and where otherwise noted)): 2024 = 91,797; 2023 = (e); 2022 = 87,172. Unit: USD per share."
+      },
+      {
+        "id": "S6",
+        "company": "Meta Platforms, Inc.",
+        "ticker": "META",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Meta Platforms, Inc. (META) | 10-K FY2024 | Section: Item 8. Financial Statements and Supplementary Data]\n\nAccumulated other comprehensive loss (December 31,): 2024 = (3,097); 2023 = (2,155). Unit: millions of USD.\nRetained earnings (December 31,): 2024 = 102,506; 2023 = 82,070. Unit: millions of USD.\nTotal stockholders' equity (December 31,): 2024 = 182,637; 2023 = 153,168. Unit: millions of USD.\nTotal liabilities and stockholders' equity (December 31,): 2024 = $276,054; 2023 = $229,623. Unit: millions of USD.\n86\nTable of Contents\nMETA PLATFORMS, INC.\n(In millions, except per share amounts)\nRevenue (Year Ended December 31,): 2024 = $164,501; 2023 = $134,902; 2022 = $116,609. Unit: millions of USD.\nCost of revenue (Year Ended December 31,): 2024 = 30,161; 2023 = 25,959; 2022 = 25,249. Unit: millions of USD.\nResearch and development (Year Ended December 31,): 2024 = 43,873; 2023 = 38,483; 2022 = 35,338. Unit: thousands of shares.\nMarketing and sales (Year Ended December 31,): 2024 = 11,347; 2023 = 12,301; 2022 = 15,262. Unit: millions of USD.\nGeneral and administrative (Year Ended December 31,): 2024 = 9,740; 2023 = 11,408; 2022 = 11,816. Unit: thousands of shares.\nTotal costs and expenses (Year Ended December 31,): 2024 = 95,121; 2023 = 88,151; 2022 = 87,665. Unit: millions of USD.\nIncome from operations (Year Ended December 31,): 2024 = 69,380; 2023 = 46,751; 2022 = 28,944. Unit: %."
+      },
+      {
+        "id": "S7",
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Tesla, Inc. (TSLA) | 10-K FY2024 | Section: Item 8. Financial Statements and Supplementary Data]\n\nServices and other (Year Ended December 31,): 2024 = 10,534; 2023 = 8,319; 2022 = 6,091. Unit: thousands of shares.\nTotal revenues (Year Ended December 31,): 2024 = 97,690; 2023 = 96,773; 2022 = 81,462. Unit: millions of USD.\nAutomotive sales (Year Ended December 31,): 2024 = 61,870; 2023 = 65,121; 2022 = 49,599. Unit: millions of USD.\nAutomotive leasing (Year Ended December 31,): 2024 = 1,003; 2023 = 1,268; 2022 = 1,509. Unit: millions of USD.\nTotal automotive cost of revenues (Year Ended December 31,): 2024 = 62,873; 2023 = 66,389; 2022 = 51,108. Unit: millions of USD.\nEnergy generation and storage (Year Ended December 31,): 2024 = 7,446; 2023 = 4,894; 2022 = 3,621. Unit: %.\nServices and other (Year Ended December 31,): 2024 = 9,921; 2023 = 7,830; 2022 = 5,880. Unit: millions of USD.\nTotal cost of revenues (Year Ended December 31,): 2024 = 80,240; 2023 = 79,113; 2022 = 60,609. Unit: millions of USD.\nGross profit (Year Ended December 31,): 2024 = 17,450; 2023 = 17,660; 2022 = 20,853. Unit: thousands of shares.\nResearch and development (Year Ended December 31,): 2024 = 4,540; 2023 = 3,969; 2022 = 3,075. Unit: millions of USD.\nSelling, general and administrative (Year Ended December 31,): 2024 = 5,150; 2023 = 4,800; 2022 = 3,946. Unit: millions of USD."
+      },
+      {
+        "id": "S8",
+        "company": "NVIDIA Corporation",
+        "ticker": "NVDA",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 13. Certain Relationships and Related Transactions",
+        "text": "[NVIDIA Corporation (NVDA) | 10-K FY2024 | Section: Item 13. Certain Relationships and Related Transactions]\n\nAddressing the matter involved performing procedures and evaluating audit evidence in connection with forming our overall opinion on the consolidated financial statements.\nThese procedures included testing the effectiveness of controls relating to management's provisions for excess or obsolete inventories and excess product purchase commitments, including controls over management's assumptions related to future demand and market conditions.\nThese procedures also included, among others, testing management's process for developing the provisions for excess or obsolete inventories and excess product purchase commitments; evaluating the appropriateness of management's approach; testing the completeness and accuracy of underlying data used in the approach; and evaluating the reasonableness of management's assumptions related to future demand and market conditions.\nEvaluating management's assumptions related to future demand and market conditions involved evaluating whether the assumptions used by management were reasonable considering (i) current and past results, including historical product life cycle, (ii) the consistency with external market and industry data, and (iii) changes in technology.\n/s/ PricewaterhouseCoopers LLP\nSan Jose, California\nFebruary 21, 2024\nWe have served as the Company's auditor since 2004.\n49\nTable of Contents\nNVIDIA Corporation and Subsidiaries\nConsolidated Statements of Income\n(In millions, except per share data)\nRevenue (Year Ended): Jan 28, 2024 = $60,922; Jan 29, 2023 = $26,974; Jan 30, 2022 = $26,914. Unit: millions of USD.\nCost of revenue (Year Ended): Jan 28, 2024 = 16,621; Jan 29, 2023 = 11,618; Jan 30, 2022 = 9,439. Unit: millions of USD.\nGross profit (Year Ended): Jan 28, 2024 = 44,301; Jan 29, 2023 = 15,356; Jan 30, 2022 = 17,475. Unit: millions of USD.\nResearch and development (Year Ended): Jan 28, 2024 = 8,675; Jan 29, 2023 = 7,339; Jan 30, 2022 = 5,268. Unit: millions of USD."
+      },
+      {
+        "id": "S9",
+        "company": "Intel Corporation",
+        "ticker": "INTC",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Full Filing Narrative",
+        "text": "[Intel Corporation (INTC) | 10-K FY2024 | Section: Full Filing Narrative]\n\nOur audit included obtaining an understanding of internal control over financial reporting, assessing the risk that a material weakness exists, testing and evaluating the design and operating effectiveness of internal control based on the assessed risk, and performing such other procedures as we considered necessary in the circumstances.\nWe believe that our audit provides a reasonable basis for our opinion.\nDefinition and Limitations of Internal Control Over Financial Reporting\nA company's internal control over financial reporting is a process designed to provide reasonable assurance regarding the reliability of financial reporting and the preparation of financial statements for external purposes in accordance with generally accepted accounting principles.\nA company's internal control over financial reporting includes those policies and procedures that (1) pertain to the maintenance of records that, in reasonable detail, accurately and fairly reflect the transactions and dispositions of the assets of the company; (2) provide reasonable assurance that transactions are recorded as necessary to permit preparation of financial statements in accordance with generally accepted accounting principles, and that receipts and expenditures of the company are being made only in accordance with authorizations of management and directors of the company; and (3) provide reasonable assurance regarding prevention or timely detection of unauthorized acquisition, use, or disposition of the company's assets that could have a material effect on the financial statements.\nBecause of its inherent limitations, internal control over financial reporting may not prevent or detect misstatements.\nAlso, projections of any evaluation of effectiveness to future periods are subject to the risk that controls may become inadequate because of changes in conditions, or that the degree of compliance with the policies or procedures may deteriorate.\n/s/ Ernst & Young LLP\nSan Jose, California\nJanuary 31, 2025\nAuditor's Reports, 56\nTable of Contents\nConsolidated Statements of Operations\nNet revenue: Dec 28, 2024 = $53,101; Dec 30, 2023 = $54,228; Dec 31, 2022 = $63,054. Unit: millions of USD.\nCost of sales: Dec 28, 2024 = 35,756; Dec 30, 2023 = 32,517; Dec 31, 2022 = 36,188. Unit: millions of USD."
+      },
+      {
+        "id": "S10",
+        "company": "Eli Lilly and Company",
+        "ticker": "LLY",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 7. Management's Discussion and Analysis",
+        "text": "[Eli Lilly and Company (LLY) | 10-K FY2024 | Section: Item 7. Management's Discussion and Analysis]\n\nItem 7.Management's Discussion and Analysis of Results of Operations and Financial Condition\n(Tables present dollars in millions, except per-share data)\nGeneral\nManagement's discussion and analysis of results of operations and financial condition is intended to assist the reader in understanding and assessing significant changes and trends related to our results of operations and financial position.\nThis discussion and analysis should be read in conjunction with Item 8, \"Financial Statements and Supplementary Data.\" Certain statements in this Item 7 constitute forward-looking statements.\nVarious risks and uncertainties, including those discussed in \"Forward-Looking Statements\" and Item 1A, \"Risk Factors,\" may cause our actual results, financial position, and cash generated from operations to differ from these forward-looking statements.\nEXECUTIVE OVERVIEW\nThis section provides an overview of our financial results, our clinical development pipeline, and other matters affecting our company and industry.\nFinancial Results\nTable context: The following table summarizes certain financial information:\nRevenue: 2024 = $45,042.7; 2023 = $34,124.1. Unit: millions of USD.\nNet income: 2024 = 10,590.0; 2023 = 5,240.4. Unit: millions of USD.\nEarnings per share - diluted: 2024 = 11.71; 2023 = 5.80. Unit: USD per share.\nRevenue increased in 2024 driven by increased volume and, to a lesser extent, higher realized prices.\nThe increase in revenue in 2024 was primarily driven by Mounjaro, Zepbound, and Verzenio, partially offset by Trulicity.\nNet income and earnings per share increased in 2024, primarily due to higher gross margin, partially offset by increased research and development expenses, marketing, selling, and administrative expenses, and asset impairment, restructuring, and other special charges.\nSee \"Results of Operations\" for additional information.\n41\nClinical Development Pipeline\nOur long-term success depends on our ability to continually discover or acquire, develop, and commercialize innovative medicines.\nWe currently have approximately 55 new medicine candidates in clinical development or under regulatory review, and a larger number of projects in the discovery phase."
+      },
+      {
+        "id": "S11",
+        "company": "Advanced Micro Devices, Inc.",
+        "ticker": "AMD",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Advanced Micro Devices, Inc. (AMD) | 10-K FY2024 | Section: Item 8. Financial Statements and Supplementary Data]\n\nITEM 8.\nFINANCIAL STATEMENTS AND SUPPLEMENTARY DATA\nAdvanced Micro Devices, Inc.\nConsolidated Statements of Operations\nNet revenue (Year Ended): December 28,2024 = $25,785; December 30,2023 = $22,680; December 31,2022 = $23,601. Unit: millions of USD.\nCost of sales (Year Ended): December 28,2024 = 12,114; December 30,2023 = 11,278; December 31,2022 = 11,550. Unit: millions of USD.\nAmortization of acquisition-related intangibles (Year Ended): December 28,2024 = 946; December 30,2023 = 942; December 31,2022 = 1,448. Unit: millions of USD.\nTotal cost of sales (Year Ended): December 28,2024 = 13,060; December 30,2023 = 12,220; December 31,2022 = 12,998. Unit: millions of USD.\nGross profit (Year Ended): December 28,2024 = 12,725; December 30,2023 = 10,460; December 31,2022 = 10,603. Unit: millions of USD.\nResearch and development (Year Ended): December 28,2024 = 6,456; December 30,2023 = 5,872; December 31,2022 = 5,005. Unit: millions of USD.\nMarketing, general and administrative (Year Ended): December 28,2024 = 2,783; December 30,2023 = 2,352; December 31,2022 = 2,336. Unit: millions of USD.\nAmortization of acquisition-related intangibles (Year Ended): December 28,2024 = 1,448; December 30,2023 = 1,869; December 31,2022 = 2,100. Unit: millions of USD.\nRestructuring charges (Year Ended): December 28,2024 = 186; December 30,2023 = - ; December 31,2022 = - . Unit: millions of USD."
+      },
+      {
+        "id": "S12",
+        "company": "VinFast Auto Ltd.",
+        "ticker": "VFS",
+        "form": "20-F",
+        "period": "FY2024",
+        "section": "Item 19. Exhibits",
+        "text": "[VinFast Auto Ltd. (VFS) | 20-F FY2024 | Section: Item 19. Exhibits]\n\nRendering of services (For the year ended December 31,): 2022 = 222,732; 2023 = 455,351; 2024 = 895,835; 2024 = 36,812,616. Unit: unknown unit.\nRevenue from leasing activities (For the year ended December 31,): 2022 = 220,570; 2023 = 1,005,388; 2024 = 1,052,873; 2024 = 43,265,790. Unit: unknown unit.\nRevenues (**) (For the year ended December 31,): 2022 = 13,927,746; 2023 = 27,883,821; 2024 = 44,019,015; 2024 = 1,808,876,721. Unit: unknown unit.\nCost of vehicles sold (For the year ended December 31,): 2022 = (25,635,068); 2023 = (38,809,282); 2024 = (66,117,104); 2024 = (2,716,955,167). Unit: unknown unit.\nCost of merchandise sold (For the year ended December 31,): 2022 = (151,353); 2023 = (155,959); 2024 = (104,845); 2024 = (4,308,404). Unit: unknown unit.\nCost of spare parts and components sold (For the year ended December 31,): 2022 = (592,587); 2023 = (608,611); 2024 = (700,805); 2024 = (28,798,233). Unit: unknown unit.\nCost of rendering services (For the year ended December 31,): 2022 = (389,635); 2023 = (1,049,726); 2024 = (1,496,040); 2024 = (61,476,885). Unit: unknown unit."
+      },
+      {
+        "id": "S13",
+        "company": "Taiwan Semiconductor Manufacturing Co., Ltd.",
+        "ticker": "TSM",
+        "form": "20-F",
+        "period": "FY2024",
+        "section": "Full Filing Narrative",
+        "text": "[Taiwan Semiconductor Manufacturing Co., Ltd. (TSM) | 20-F FY2024 | Section: Full Filing Narrative]\n\nNet income attributable to non-controlling interests (For the year ended December 31,): 2022 = 0.0; 2023 = %; 2024 = 0.0. Unit: %.\nYear-to-Year Comparisons\nNet Revenue and Gross Margin\nFor the year ended December 31,\n2022, 2023, % Change in NT$from 2022, 2024, % Change in NT$from 2023\nNT$, NT$, NT$, US$\n(in millions, except for percentages and wafer shipment)\nNet revenue, 2,263,891, 2,161,736, (4.5, )%, 2,894,308, 88,268, 33.9, %\nCost of revenue, (915,536), (986,625), 7.8, %, (1,269,954), (38,730), 28.7, %\nGross profit, 1,348,355, 1,175,111, (12.8, )%, 1,624,354, 49,538, 38.2, %\nGross margin percentage, 59.6, %, 54.4, %, - , 56.1, %, 56.1, %, - \nWafer (12-inch equivalent) shipment(1), 15,253, 12,002, - , 12,910, 12,910, -\n(1), In thousands.\n28\nTable of Contents\nNet Revenue\nOur net revenue in 2024 increased by 33.9% from 2023, which was mainly attributed to an increase in ASP due to a higher proportion of advanced technology (7-nanometer and below) revenue, an increase in wafer shipments, and a depreciation of the NT dollar against the U.S. dollar.\nWe shipped approximately 13 million 12-inch equivalent wafers in 2024 compared to 12 million in 2023.\nGross Margin\nOur gross margin fluctuates with the level of capacity utilization, price change, cost improvement, product mix and exchange rate, among other factors."
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 0.02,
+    "generation_seconds": 0.0,
+    "refusal_reason": "",
+    "search_query": "",
+    "tickers": [],
+    "mode": "table",
+    "answer_en": "",
+    "normalized": "Công ty nào có doanh thu cao nhất năm 2024?",
+    "years": [
+      2024
+    ],
+    "figure_note": "",
+    "year_note": "TSMC báo cáo bằng NT$, VinFast bằng VND nên không xếp hạng chung với các công ty dùng USD.",
+    "rows": [
+      {
+        "ticker": "AMZN",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 637959.0,
+        "text": "637,959 tỷ USD",
+        "change": 10.990892246666139,
+        "vietnamese": true,
+        "sources": [
+          "S1"
+        ],
+        "lines": [
+          "Net sales (Year Ended December 31,): 2022 = $513,983; 2023 = $574,785; 2024 = $637,959. Unit: millions of USD."
+        ]
+      },
+      {
+        "ticker": "AAPL",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 391035.0,
+        "text": "391,035 tỷ USD",
+        "change": 2.021994077514111,
+        "vietnamese": true,
+        "sources": [
+          "S2"
+        ],
+        "lines": [
+          "Total net sales (Years ended): September 28,2024 = 391,035; September 30,2023 = 383,285; September 24,2022 = 394,328. Unit: millions of USD."
+        ]
+      },
+      {
+        "ticker": "GOOGL",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 350018.0,
+        "text": "350,018 tỷ USD",
+        "change": 13.86624332290156,
+        "vietnamese": true,
+        "sources": [
+          "S3"
+        ],
+        "lines": [
+          "Revenues (Year Ended December 31,): 2022 = $282,836; 2023 = $307,394; 2024 = $350,018. Unit: millions of USD."
+        ]
+      },
+      {
+        "ticker": "MSFT",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 245122.0,
+        "text": "245,122 tỷ USD",
+        "change": 15.66996201307127,
+        "vietnamese": true,
+        "sources": [
+          "S4"
+        ],
+        "lines": [
+          "Total revenue ((In millions, except per share amounts)): 2024 = 245,122; 2023 = 211,915; 2022 = 198,270. Unit: USD per share."
+        ]
+      },
+      {
+        "ticker": "JPM",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 177556.0,
+        "text": "177,556 tỷ USD",
+        "change": 12.303294034306521,
+        "vietnamese": true,
+        "sources": [
+          "S5"
+        ],
+        "lines": [
+          "Total net revenue (As of or for the year ended December 31,(in millions, except per share, ratio, employee data and where otherwise noted)): 2024 = $177,556; 2023 = (e); 2022 = $158,104. Unit: USD per share."
+        ]
+      },
+      {
+        "ticker": "META",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 164501.0,
+        "text": "164,501 tỷ USD",
+        "change": 21.941112807816054,
+        "vietnamese": true,
+        "sources": [
+          "S6"
+        ],
+        "lines": [
+          "Revenue (Year Ended December 31,): 2024 = $164,501; 2023 = $134,902; 2022 = $116,609. Unit: millions of USD."
+        ]
+      },
+      {
+        "ticker": "TSLA",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 97690.0,
+        "text": "97,690 tỷ USD",
+        "change": 0.9475783534663496,
+        "vietnamese": true,
+        "sources": [
+          "S7"
+        ],
+        "lines": [
+          "Total revenues (Year Ended December 31,): 2024 = 97,690; 2023 = 96,773; 2022 = 81,462. Unit: millions of USD."
+        ]
+      },
+      {
+        "ticker": "NVDA",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 60922.0,
+        "text": "60,922 tỷ USD",
+        "change": 125.85452658115224,
+        "vietnamese": true,
+        "sources": [
+          "S8"
+        ],
+        "lines": [
+          "Revenue (Year Ended): Jan 28, 2024 = $60,922; Jan 29, 2023 = $26,974; Jan 30, 2022 = $26,914. Unit: millions of USD."
+        ]
+      },
+      {
+        "ticker": "INTC",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 53101.0,
+        "text": "53,101 tỷ USD",
+        "change": -2.078262152393595,
+        "vietnamese": true,
+        "sources": [
+          "S9"
+        ],
+        "lines": [
+          "Net revenue: Dec 28, 2024 = $53,101; Dec 30, 2023 = $54,228; Dec 31, 2022 = $63,054. Unit: millions of USD."
+        ]
+      },
+      {
+        "ticker": "LLY",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 45042.7,
+        "text": "45,043 tỷ USD",
+        "change": 31.996741305997812,
+        "vietnamese": true,
+        "sources": [
+          "S10"
+        ],
+        "lines": [
+          "Revenue: 2024 = $45,042.7; 2023 = $34,124.1. Unit: millions of USD."
+        ]
+      },
+      {
+        "ticker": "AMD",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 25785.0,
+        "text": "25,785 tỷ USD",
+        "change": 13.690476190476186,
+        "vietnamese": true,
+        "sources": [
+          "S11"
+        ],
+        "lines": [
+          "Net revenue (Year Ended): December 28,2024 = $25,785; December 30,2023 = $22,680; December 31,2022 = $23,601. Unit: millions of USD."
+        ]
+      },
+      {
+        "ticker": "VFS",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 44019015.0,
+        "text": "44.019,015 tỷ VND",
+        "change": 57.865792496659616,
+        "vietnamese": true,
+        "sources": [
+          "S12"
+        ],
+        "lines": [
+          "Revenues (**) (For the year ended December 31,): 2022 = 13,927,746; 2023 = 27,883,821; 2024 = 44,019,015; 2024 = 1,808,876,721. Unit: unknown unit."
+        ]
+      },
+      {
+        "ticker": "TSM",
+        "metric": "revenue",
+        "year": 2024,
+        "value": 2894308.0,
+        "text": "2.894,308 tỷ NT$",
+        "change": 33.88813435128064,
+        "vietnamese": true,
+        "sources": [
+          "S13"
+        ],
+        "lines": [
+          "Net revenue, 2,263,891, 2,161,736, (4.5, )%, 2,894,308, 88,268, 33.9, %"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N3",
+    "question": "Doanh thu Samsung năm 2023 là bao nhiêu?",
+    "answer": "Không có Samsung trong kho. Kho chỉ có báo cáo của 13 công ty: NVIDIA, Apple, Microsoft, Alphabet, Amazon, Meta, Tesla, AMD, Intel, TSMC, VinFast, Eli Lilly, JPMorgan.",
+    "citations": [],
+    "sources": [],
+    "status": "no_company",
+    "retrieval_seconds": 0.008,
+    "generation_seconds": 0.0,
+    "refusal_reason": "",
+    "search_query": "",
+    "tickers": [],
+    "mode": "table",
+    "answer_en": "",
+    "normalized": "Doanh thu Samsung năm 2023 là bao nhiêu?",
+    "years": [
+      2023
+    ],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "N4",
+    "question": "Why did Intel lose money in 2024?",
+    "answer": "Intel lost money in 2024 due to a combination of factors including higher impairment charges, accelerated depreciation, lower revenue, higher unit costs primarily from an increased mix of Intel 4 and Intel 7 products, higher period charges due to $922 million in Gaudi AI accelerator inventory-related charges recognized in 2024, and higher factory start-up costs. These unfavorable gross margin impacts were partially offset by certain favorable gross margin movements in 2024, including lower period charges driven by the sell-through of previously reserved inventory and lower non-accelerator reserves taken, lower period charges related to excess capacity charges, and a benefit recognized for government incentives received under the CHIPS Act.",
+    "citations": [
+      "S1",
+      "S2"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "Intel Corporation",
+        "ticker": "INTC",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Full Filing Narrative",
+        "text": "[Intel Corporation (INTC) | 10-K FY2024 | Section: Full Filing Narrative]\n\nA discussion regarding our consolidated results of operations for 2023 relative to 2022 is included in our 2023 Form 10-K. Our consolidated results exclude all intersegment transactions. Consolidated Revenue Consolidated Revenue Walk $B1 2024 vs. 2023\n2024 revenue was $53.1 billion, down $1.1 billion, or 2%, from 2023 due to lower all other revenue and lower Intel Foundry revenue, partially offset by higher Intel Products revenue. All other revenue decreased 32% from 2023, driven by lower Altera revenue due to customers tempering purchases to reduce existing inventories across all product lines and lower Mobileye revenue as customers tempered purchases to reduce existing inventories of EyeQ products. Intel Foundry external revenue decreased 60% from 2023 due to lower traditional packaging services and lower equipment sales. Intel Products revenue increased 3% from 2023 due primarily to higher CCG and DCAI revenue. CCG revenue increased 4% from 2023 primarily due to higher notebook volume compared to 2023 and was partially offset by lower other CCG revenue, which decreased from 2023 due to the exit of legacy businesses, and lower desktop revenue, which decreased on lower demand compared to 2023. DCAI revenue increased 1% from 2023 driven by higher server revenue primarily from high core count products, which increased ASPs and lowered volume compared to 2023. 1 Excludes intersegment revenue; totals may not sum due to rounding MD&A, 23 Table of Contents Consolidated Gross Margin\nWe derived a majority of our consolidated gross margin in 2024, and 2023 from our Intel Products business sales through our CCG, DCAI, and NEX operating segments. Gross Margin $B\n(Percentages in chart indicate gross margin as a percentage of total revenue) 2024 vs. 2023\nOur consolidated gross margin in 2024 decreased by $4.4 billion, or 20%, compared to 2023 due primarily to higher 2024 impairment charges and accelerated depreciation. During Q3 2024, we concluded that our manufacturing asset portfolio, primarily for our Intel 7 process node, exceeded manufacturing capacity requirements."
+      },
+      {
+        "id": "S2",
+        "company": "Intel Corporation",
+        "ticker": "INTC",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Full Filing Narrative",
+        "text": "[Intel Corporation (INTC) | 10-K FY2024 | Section: Full Filing Narrative]\n\n2024 vs. 2023\nOur consolidated gross margin in 2024 decreased by $4.4 billion, or 20%, compared to 2023 due primarily to higher 2024 impairment charges and accelerated depreciation. During Q3 2024, we concluded that our manufacturing asset portfolio, primarily for our Intel 7 process node, exceeded manufacturing capacity requirements. Upon completing an asset re-use assessment, we impaired certain construction-in-progress assets and accelerated depreciation for certain in-use manufacturing assets that resulted in $3.3 billion of charges in 2024. Our 2024 gross margin also decreased due to lower revenue, higher unit cost primarily from an increased mix of Intel 4 and Intel 7 products, higher period charges due to $922 million in Gaudi AI accelerator inventory-related charges recognized in 2024, and higher factory start-up costs. These 2024 unfavorable gross margin impacts were partially offset by certain favorable gross margin movements in 2024, including lower period charges driven by the sell-through of previously reserved inventory and lower non-accelerator reserves taken, lower period charges related to excess capacity charges, and a benefit recognized for government incentives received under the CHIPS Act. We are making capital investments in furtherance of our strategy. As of December 28, 2024, our capital investments classified as construction in progress totaled $50.4 billion ($43.4 billion as of December 30, 2023). These assets have not yet been placed into service and have not yet begun depreciating. As these construction-in-progress assets are placed into service, we expect to incur depreciation expense that impacts future production costs and, ultimately, cost of sales. To the extent we are unable to grow our revenues to offset these production costs, our gross margin and operating income will be unfavorably affected. Additionally, we could incur asset impairments on property, plant, and equipment assets if our strategy is not successful. MD&A, 24 Table of Contents Operating Expenses\nTotal R&D and MG&A expenses for 2024 were $22.1 billion, up 2% compared to 2023."
+      },
+      {
+        "id": "S3",
+        "company": "Intel Corporation",
+        "ticker": "INTC",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Full Filing Narrative",
+        "text": "[Intel Corporation (INTC) | 10-K FY2024 | Section: Full Filing Narrative]\n\nIntel Foundry external revenue decreased 60% from 2023 due to lower traditional packaging services and lower equipment sales. Intel Products revenue increased 3% from 2023 due primarily to higher CCG and DCAI revenue. CCG revenue increased 4% from 2023 primarily due to higher notebook volume compared to 2023 and was partially offset by lower other CCG revenue, which decreased from 2023 due to the exit of legacy businesses, and lower desktop revenue, which decreased on lower demand compared to 2023. DCAI revenue increased 1% from 2023 driven by higher server revenue primarily from high core count products, which increased ASPs and lowered volume compared to 2023. Our consolidated results of operations in 2024 were meaningfully impacted by non-cash impairments and the acceleration of depreciation for certain manufacturing assets, restructuring charges resulting from our 2024 Restructuring Plan, non-cash impairments of goodwill and certain other assets, as well as non-cash charges related to a valuation allowance recognized against our US deferred tax assets. In 2024, we invested $16.5 billion in R&D, made gross capital investments of $25.1 billion, and had $8.3 billion in cash from operations and negative $2.2 billion of adjusted free cash flow1. Our 2024 results reflect the continued advancement of our transformational journey. In 2024, our previously announced internal foundry operating model took effect, creating a foundry relationship between our Intel Products business (collectively CCG, DCAI, and NEX) and the Intel Foundry business (including Foundry Technology Development, Foundry Manufacturing and Supply Chain, and Foundry Services, formerly IFS). The foundry operating model is designed to reshape operational dynamics and drive greater transparency, accountability, and focus on costs and efficiency. In furtherance of our internal foundry operating model, we began separately reporting the financials for our Intel Products and Intel Foundry businesses in Q1 2024 and, in Q3 2024, we announced our intent to establish Intel Foundry as an independent subsidiary."
+      },
+      {
+        "id": "S4",
+        "company": "Intel Corporation",
+        "ticker": "INTC",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Full Filing Narrative",
+        "text": "[Intel Corporation (INTC) | 10-K FY2024 | Section: Full Filing Narrative]\n\nOther CCG revenue was $2.1 billion, down $229 million from 2022, primarily driven by the continued ramp down of our legacy smartphone modem business and lower demand for our wireless and connectivity products as a result of lower notebook volumes.\n▪DCAI revenue decreased $4.2 billion from 2022, driven by a decrease in server revenue. Server volume decreased 37% from 2022, due to lower demand in a softening CPU data center market. Server ASPs increased 20% from 2022, primarily due to a lower mix of hyperscale customer-related revenue and a higher mix of high core count products.\n▪NEX revenue decreased $2.6 billion from 2022, as customers tempered purchases to reduce inventories and adjust to a lower demand environment across product lines. Operating Segment Cost of Sales and Operating Expenses Summary 2024 vs. 2023\nCost of Sales\nTotal Intel Products cost of sales was $23.8 billion in 2024, down $303 million from 2023.\n▪CCG cost of sales decreased $37 million from 2023, primarily driven by lower samples and lower cost of sales due to the exit of legacy businesses. These decreases were substantially offset by higher cost of sales due to higher unit cost from an increased mix of Intel 4 and Intel 7 products and higher notebook volume sold in 2024.\n▪DCAI cost of sales increased $372 million from 2023, primarily driven by higher period charges due to $922 million in Gaudi AI accelerator inventory-related charges recognized in 2024, and higher server unit cost primarily driven by an increased mix of Intel 7 products sold in 2024. These cost of sales increases were partially offset by lower period charges driven by the sell-through of previously reserved inventory and lower non-accelerator inventory reserves taken in 2024.\n▪NEX cost of sales decreased $638 million from 2023, primarily driven by lower period charges from the sell-through of previously reserved inventory and lower reserves taken in 2024."
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 2.274,
+    "generation_seconds": 7.057,
+    "refusal_reason": "",
+    "search_query": "Why did Intel lose money in 2024?",
+    "tickers": [
+      "INTC"
+    ],
+    "mode": "filter",
+    "answer_en": "",
+    "normalized": "Why did Intel lose money in 2024?",
+    "years": [
+      2024
+    ],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "N5",
+    "question": "Tesla phụ thuộc vào Elon Musk như thế nào?",
+    "answer": "Tesla rất phụ thuộc vào các dịch vụ của Elon Musk, người đồng thời đảm nhận vai trò Chủ tịch Điều hành và Tổng kỹ sư. Ngoài ra, ông còn giữ các vị trí quan trọng tại các công ty như Công ty Khám phá Không gian Technologies và Công ty Twitter.",
+    "citations": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "form": "10-K",
+        "period": "FY2022",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Tesla, Inc. (TSLA) | 10-K FY2022 | Section: Item 1A. Risk Factors]\n\nFinally, our compensation philosophy for all of our personnel reflects our startup origins, with an emphasis on equity-based awards and benefits in order to closely align their incentives with the long-term interests of our stockholders. We periodically seek and obtain approval from our stockholders for future increases to the number of awards available under our equity incentive and employee stock purchase plans. If we are unable to obtain the requisite stockholder approvals for such future increases, we may have to expend additional cash to compensate our employees and our ability to retain and hire qualified personnel may be harmed. We are highly dependent on the services of Elon Musk, Technoking of Tesla and our Chief Executive Officer. We are highly dependent on the services of Elon Musk, Technoking of Tesla and our Chief Executive Officer. Although Mr. Musk spends significant time with Tesla and is highly active in our management, he does not devote his full time and attention to Tesla. Mr. Musk also currently serves as Chief Executive Officer and Chief Technical Officer of Space Exploration Technologies Corp., a developer and manufacturer of space launch vehicles, Chief Executive Officer of Twitter, Inc., a social media company, and is involved in other emerging technology ventures. 20 Our information technology systems or data, or those of our service providers or customers or users could be subject to cyber-attacks or other security incidents, which could result in data breaches, intellectual property theft, claims, litigation, regulatory investigations, significant liability, reputational damage and other adverse consequences. We continue to expand our information technology systems as our operations grow, such as product data management, procurement, inventory management, production planning and execution, sales, service and logistics, dealer management, financial, tax and regulatory compliance systems. This includes the implementation of new internally developed systems and the deployment of such systems in the U.S. and abroad."
+      },
+      {
+        "id": "S2",
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Tesla, Inc. (TSLA) | 10-K FY2024 | Section: Item 1A. Risk Factors]\n\nThe loss of the services of any of our key employees or any significant portion of our workforce could disrupt our operations or delay the development, introduction and ramp of our products and services. In particular, we are highly dependent on the services of Elon Musk, Technoking of Tesla and our Chief Executive Officer. None of our key employees is bound by an employment agreement for any specific term and we may not be able to successfully attract and retain senior leadership necessary to grow our business. Our future success also depends upon our ability to attract, hire and retain a large number of engineering, manufacturing, marketing, sales and delivery, service, installation, technology and support personnel, especially to support our planned high-volume product sales, market and geographical expansion and technological innovations. If we are not successful in managing these risks, our business, financial condition and operating results may be harmed. Employees may leave Tesla or choose other employers over Tesla due to various factors, such as a very competitive labor market for talented individuals with automotive or technology experience, or any negative publicity related to us. In regions where we have or will have operations, particularly significant engineering and manufacturing centers, there is strong competition for individuals with skillsets needed for our business, including specialized knowledge of electric vehicles, engineering and electrical and building construction expertise. We also compete with both mature and prosperous companies that have far greater financial resources than we do and start-ups and emerging companies that promise short-term growth opportunities. Finally, our compensation philosophy for all of our personnel reflects our startup origins, with an emphasis on equity-based awards and benefits in order to closely align their incentives with the long-term interests of our stockholders. We periodically seek and obtain approval from our stockholders for future increases to the number of awards available under our equity incentive and employee stock purchase plans. If we are unable to obtain the requisite stockholder approvals for such future increases, we may have to expend additional cash to compensate our employees and our ability to retain and hire qualified personnel may be harmed.\n19 Table of Contents We are highly dependent on the services of El"
+      },
+      {
+        "id": "S3",
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 8. Financial Statements and Supplementary Data",
+        "text": "[Tesla, Inc. (TSLA) | 10-K FY2023 | Section: Item 8. Financial Statements and Supplementary Data]\n\nAs of December 31, 2023, we have met and expect to meet the tax revenue requirements based on our current level of spend and sales. Legal Proceedings\nLitigation Relating to 2018 CEO Performance Award\nOn June 4, 2018, a purported Tesla stockholder filed a putative class and derivative action in the Delaware Court of Chancery against Elon Musk and the members of Tesla's board of directors as then constituted, alleging corporate waste, unjust enrichment and that such board members breached their fiduciary duties by approving the stock-based compensation plan awarded to Elon Musk in 2018. Trial was held November 14-18, 2022. Post-trial briefing and argument are now complete. Litigation Related to Directors' Compensation\nOn June 17, 2020, a purported Tesla stockholder filed a derivative action in the Delaware Court of Chancery, purportedly on behalf of Tesla, against certain of Tesla's current and former directors regarding compensation awards granted to Tesla's directors, other than Elon Musk, between 2017 and 2020. The suit asserts claims for breach of fiduciary duty and unjust enrichment and seeks declaratory and injunctive relief, unspecified damages and other relief. Defendants filed their answer on September 17, 2020. On July 14, 2023, the parties filed a Stipulation and Agreement of Compromise and Settlement, which does not involve an admission of any wrongdoing by any party. If the settlement is approved by the Court, this action will be fully settled and dismissed with prejudice. Pursuant to the terms of the agreement, Tesla provided notice of the proposed settlement to stockholders of record as of July 14, 2023. The Court held a hearing regarding the settlement on October 13, 2023, after which it took the settlement and plaintiff counsels' fee request under advisement. The settlement is not expected to have an adverse impact on our results of operations, cash flows or financial position. Litigation Relating to Potential Going Private Transaction\nBetween August 10, 2018 and September 6, 2018, nine purported stockholder class actions were filed against Tesla and Elon Musk in connection with Mr."
+      },
+      {
+        "id": "S4",
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Tesla, Inc. (TSLA) | 10-K FY2024 | Section: Item 1A. Risk Factors]\n\nWe must manage ongoing obligations under our agreement with the Research Foundation for the State University of New York relating to our Gigafactory New York. We are party to an operating lease and a research and development agreement through the State University of New York (the \"SUNY Foundation\"). These agreements provide for the construction and use of our Gigafactory New York, which we have primarily used for the development and production of our Solar Roof and other solar products and components, energy storage components and Supercharger components, and for other lessor-approved functions. Under this agreement, we are obligated to, among other things, meet employment targets as well as specified minimum numbers of personnel in the State of New York and in Buffalo, New York and spend or incur $5.00 billion in combined capital, operational expenses, costs of goods sold and other costs in the State of New York during a period that was initially 10 years beginning April 30, 2018. As of December 31, 2024, we have met and expect to meet the requirements under this arrangement, as may be modified and discussed from time to time, based on our current and anticipated level of operations. While we expect to have and grow significant operations at Gigafactory New York and the surrounding Buffalo area, any failure by us in any year over the course of the term of the agreement to meet all applicable future obligations may result in our incurring financial liabilities in the form of \"program payments\" which would not be expected to have a material adverse effect to our financial operations, the termination of our lease at Gigafactory New York, and/or the need to adjust certain of our operations. Any of the foregoing events may harm our business, financial condition and operating results. If we are unable to attract, hire and retain key employees and qualified personnel, our ability to compete may be harmed. The loss of the services of any of our key employees or any significant portion of our workforce could disrupt our operations or delay the development, introduction and ramp of our products and services. In particular, we are highly dependent on the services of Elon Musk, Technoking of Tesla and our Chief Executive Officer."
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 2.103,
+    "generation_seconds": 7.967,
+    "refusal_reason": "",
+    "search_query": "How dependent is Tesla on Elon Musk?",
+    "tickers": [
+      "TSLA"
+    ],
+    "mode": "filter",
+    "answer_en": "Tesla is highly dependent on the services of Elon Musk, who serves as both the Chief Executive Officer and Chief Technical Officer. Additionally, he also holds significant roles at other companies such as Space Exploration Technologies Corp. and Twitter, Inc.",
+    "normalized": "Tesla phụ thuộc vào Elon Musk như thế nào?",
+    "years": [],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  },
+  {
+    "id": "N6",
+    "question": "AMD cạnh tranh với NVIDIA ra sao?",
+    "answer": "AMD cạnh tranh với NVIDIA trong ngành thị trường đồ họa, nơi NVIDIA là nhà lãnh đạo về thị phần. Hai công ty đều đối mặt với sự cạnh tranh gay gắt được định hình bởi sự thay đổi nhanh chóng về công nghệ và các tiêu chuẩn ngành đang phát triển. AMD đối đầu với NVIDIA trong việc cung cấp GPU, CPU, DPU, SoC tích hợp, và các giải pháp tính toán nhanh khác, bao gồm các giải pháp cho AI. AMD cũng dự kiến ​​sẽ tiếp tục đối đầu với các công ty khác như Intel, Công ty Semiconductor Lattice, Công ty Microsemi (nay là phần của Microchip), Công ty Broadcom, Công ty Marvell Technology Group, Ltd., Công ty Analog Devices, Công ty Texas Instruments Incorporated, và Công ty NXP Semiconductors N.V. Trong ngành tích hợp, AMD dự kiến ​​sẽ đối đầu với Intel, Công ty Semiconductor Lattice, Công ty Microsemi (nay là phần của Microchip), và NVIDIA. Các thị trường mà sản phẩm của họ được bán ra đều cạnh tranh gay gắt và đang phát triển nhanh chóng, với sự cạnh tranh gay gắt được dự kiến do sự thay đổi công nghệ nhanh chóng, các tiêu chuẩn ngành mới và đang phát triển, sự thay đổi mong muốn và yêu cầu khách hàng, và các sản phẩm thường được giới thiệu bởi các đối thủ hoặc các đối thủ mới có thể cung cấp hiệu suất tốt hơn hoặc các tính năng bổ sung.",
+    "citations": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "company": "NVIDIA Corporation",
+        "ticker": "NVDA",
+        "form": "10-K",
+        "period": "FY2023",
+        "section": "Item 1. Business",
+        "text": "[NVIDIA Corporation (NVDA) | 10-K FY2023 | Section: Item 1. Business]\n\nGenerally, these manufacturers assemble and test the boards based on our design kit and test specifications, and then ship our products to retailers, system builders, or OEMs as motherboard and AIC solutions. Competition\nThe market for our products is intensely competitive and is characterized by rapid technological change and evolving industry standards. We believe that the principal competitive factors in this market are performance, breadth of product offerings, access to customers and partners and distribution channels, software support, conformity to industry standard APIs, manufacturing capabilities, processor pricing, and total system costs. We believe that our ability to remain competitive will depend on how well we are able to anticipate the features and functions that customers and partners will demand and whether we are able to deliver consistent volumes of our products at acceptable levels of quality and at competitive prices. We expect competition to increase from both existing competitors and new market entrants with products that may be lower priced than ours or may provide better performance or additional features not provided by our products. In addition, it is possible that new competitors or alliances among competitors could emerge and acquire significant market share. A significant source of competition comes from companies that provide or intend to provide GPUs, CPUs, DPUs, embedded SoCs, and other accelerated, AI computing processor products, and providers of semiconductor-based high-performance interconnect products based on InfiniBand, Ethernet, Fibre Channel and proprietary technologies. Some of our competitors may have greater marketing, financial, distribution and manufacturing resources than we do and may be more able to adapt to customer or technological changes. We expect an increasingly competitive environment in the future. Our current competitors include:\n* suppliers and licensors of hardware and software for discrete and integrated GPUs, custom chips and other accelerated computing solutions, including solutions offered for AI, such as Advanced Micro Devices, Inc., or AMD, and Intel Corporation, or Intel;"
+      },
+      {
+        "id": "S2",
+        "company": "Advanced Micro Devices, Inc.",
+        "ticker": "AMD",
+        "form": "10-K",
+        "period": "FY2022",
+        "section": "Item 1. Business",
+        "text": "[Advanced Micro Devices, Inc. (AMD) | 10-K FY2022 | Section: Item 1. Business]\n\nTable of Contents Competition in Gaming Segment\nIn the graphics market, our principal competitor in the supply of discrete graphics is NVIDIA who is the market share leader. Intel also manufactures and sells embedded graphics processors and integrated graphics processor (IGP) chipsets. Also, Intel has developed their own gaming-focused discrete GPUs and has entered the market. Other competitors include suppliers of discrete graphics and integrated graphics processor (IGP) chipsets. Some of our competitors are smaller companies, which may have greater flexibility to address specific market needs, but less financial resources to address the growing complexity of graphics processors and the associated research and development costs. With respect to integrated graphics, higher unit shipments of our APUs and Intel's integrated graphics may drive computer manufacturers to reduce the number of systems they build paired with discrete graphics components, particularly for notebooks, because they may offer satisfactory graphics performance for most mainstream PC users at a lower cost. We are the market share leader in semi-custom game console products, where graphics performance is critical. Competition in Embedded Segment\nWe expect continued competition from our primary FPGA competitors such as Intel, Lattice Semiconductor Corporation and Microsemi Corporation (Microsemi, acquired by Microchip), from ASSP vendors such as Broadcom Corporation, Marvell Technology Group, Ltd., Analog Devices, Texas Instruments Incorporated and NXP Semiconductors N.V., and from NVIDIA. In addition, we expect continued competition from the ASIC market, which has been ongoing since the inception of FPGAs. Other competitors include manufacturers of:"
+      },
+      {
+        "id": "S3",
+        "company": "Advanced Micro Devices, Inc.",
+        "ticker": "AMD",
+        "form": "10-K",
+        "period": "FY2024",
+        "section": "Item 1A. Risk Factors",
+        "text": "[Advanced Micro Devices, Inc. (AMD) | 10-K FY2024 | Section: Item 1A. Risk Factors]\n\nWe may be materially adversely affected by Nvidia's business practices, including allocation strategies and pricing actions; product mix and introduction schedules; and product bundling strategies. Nvidia's practices can limit customers' ability to choose non-Nvidia products, including our products, and in turn, may limit our market share and decrease our margins and profitability, which could have a material adverse effect on our business. We expect Nvidia to continue to heavily invest substantial resources in research and development, marketing and other technology companies. The markets in which our products are sold are highly competitive and rapidly evolving. The markets in which our products are sold are highly competitive and rapidly evolving. We expect that competition will continue to be intense due to rapid technological changes, new and evolving industry standards, changing customer preferences and requirements, and frequent introductions by our competitors or new competitors of products that may provide better performance/experience or that may include additional features that render our products comparatively less competitive. In addition, we are entering markets with current and new competitors who may be able to adapt more quickly to customer requirements and emerging technologies. For example, the AI market is subject to rapid technological change, product obsolescence, frequent new product introductions and feature enhancements, changes in end-user requirements and evolving industry trends and legal standards. We cannot guarantee that we will be able to compete successfully against current or new competitors who may have stronger positions in these new markets or superior ability to anticipate customer requirements and emerging industry trends. While we see significant opportunity in AI, we expect intense competition from companies such as Nvidia in the supply of GPUs and other accelerators for the AI market. We may face competition from some of our customers who internally develop the same products as us. Increased adoption of Arm-based semiconductor designs could lead to further growth and development of the Arm ecosystem. We may also face delays or disruptions in research and development efforts, or we may be required to invest significantly greater resources in research and development than anticipated. In addition, the semiconductor industry has seen "
+      },
+      {
+        "id": "S4",
+        "company": "Advanced Micro Devices, Inc.",
+        "ticker": "AMD",
+        "form": "10-Q",
+        "period": "Q-2025-11",
+        "section": "Part II - Item 1A. Risk Factors",
+        "text": "[Advanced Micro Devices, Inc. (AMD) | 10-Q Q-2025-11 | Section: Part II - Item 1A. Risk Factors]\n\nSome of our competitors may possess stronger market positions, larger customer bases, more design wins, and greater financial, sales, marketing, and distribution resources than us. As a result, they may be able to acquire market share or limit our ability to do so, more effectively capitalize on new market opportunities, and transition their products more efficiently than we can. Some competitors are pursuing alternative computing architectures, such as Arm, which could grow the Arm ecosystem and increase competition in consumer, commercial and data center, reducing demand for our products. Additionally, we may encounter competition from customers who internally develop products to support similar AI workloads to those supported by ours. Our competitors may use their market position and financial resources to market and price their products in a way to dissuade customers from purchasing from us. For example, Intel Corporation (Intel) uses its microprocessor market position to price its products aggressively and target our customers and channel partners with special incentives. These aggressive activities have reduced and may reduce our unit sales and average selling prices for many of our products, adversely affecting our business. Similarly, NVIDIA Corporation (NVIDIA) leverages its market position in data center GPU, financial resources, and proprietary software ecosystem to promote its systems and influences customers who do business with us. Our competitors' business practices, including allocation strategies, pricing actions, product mix and introduction schedules, licensing terms, marketing arrangements, business acquisitions and product bundling strategies, can limit customers' ability to choose alternative products, including ours. This may limit our market share and decrease our margins and profitability, which may have a material adverse effect on our business. In addition, strategic partnerships, acquisitions and business collaborations by and between our competitors may increase competition and adversely affect our business. For example, in September 2025, NVIDIA announced a partnership and investment in Intel to partner on new data center and client platform products. This partnership may result in increased competition and pricing pressure for our products, which could materially adversely impact our business, financial condition and margins."
+      }
+    ],
+    "status": "answered",
+    "retrieval_seconds": 1.614,
+    "generation_seconds": 21.749,
+    "refusal_reason": "",
+    "search_query": "AMD compete with NVIDIA how?",
+    "tickers": [
+      "AMD",
+      "NVDA"
+    ],
+    "mode": "filter",
+    "answer_en": "AMD competes with NVIDIA in the graphics market, where NVIDIA is the market share leader. Both companies are subject to intense competition characterized by rapid technological change and evolving industry standards. AMD faces competition from NVIDIA in the supply of GPUs, CPUs, DPUs, embedded SoCs, and other accelerated computing solutions, including solutions for AI. Additionally, AMD expects continued competition from other companies such as Intel, Lattice Semiconductor Corporation, Microsemi Corporation (now part of Microchip), Broadcom Corporation, Marvell Technology Group, Ltd., Analog Devices, Texas Instruments Incorporated, and NXP Semiconductors N.V. In the embedded segment, AMD expects competition from Intel, Lattice Semiconductor Corporation, Microsemi Corporation (now part of Microchip), and NVIDIA. The markets in which their products are sold are highly competitive and rapidly evolving, with intense competition expected due to rapid technological changes, new and evolving industry standards, changing customer preferences and requirements, and frequent introductions by competitors or new competitors of products that may provide better performance or additional features.",
+    "normalized": "AMD cạnh tranh với NVIDIA ra sao?",
+    "years": [],
+    "figure_note": "",
+    "year_note": "",
+    "rows": []
+  }
+]
