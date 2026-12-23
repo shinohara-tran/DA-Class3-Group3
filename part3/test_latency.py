@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from dashboard_data import BarStore, LATENCY_BARS  # noqa: E402
+from latency_report import lost  # noqa: E402
 
 START = datetime(2026, 12, 22, 14, 0, tzinfo=timezone.utc)
 
@@ -57,3 +58,12 @@ def test_job_restart_does_not_hide_real_measurements():
     add(store, 7 * 86400, 3)  # lần chạy hôm sau không trộn với hôm trước
     late = store.latency('1s')
     assert (late['n'], late['p95']) == (1, 3)
+
+
+def test_lost_counts_only_real_trades_missing_from_1s_bars():
+    def msg(kind, ts):
+        return {'event_type': kind, 'symbol': 'BTC/USD', 'timestamp': f'2026-12-22T14:00:{ts}Z'}
+    sent = [msg('trade', '01.200'), msg('trade', '01.900'), msg('trade', '05.000'), msg('heartbeat', '09.000')]
+    bar = {'symbol': 'BTC/USD', 'window': '1s', 'window_start': '2026-12-22T14:00:01Z', 'trade_count': 1}
+    total, missing = lost(sent, [bar, {**bar, 'window': '5s', 'trade_count': 3}])
+    assert total == 3 and sorted(missing.values()) == [1, 1]

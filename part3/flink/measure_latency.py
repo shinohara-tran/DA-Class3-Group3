@@ -79,14 +79,16 @@ def read_all(bootstrap: str, topic: str, since: float, idle_s: float = 8) -> lis
     c = Consumer({"bootstrap.servers": bootstrap, "group.id": f"measure-{os.getpid()}-{topic}",
                   "auto.offset.reset": "earliest", "enable.auto.commit": False})
     c.subscribe([topic])
-    out, idle = [], 0.0
-    while idle < idle_s:
+    out, started = [], time.time()
+    last = started
+    while time.time() - last < idle_s:
         m = c.poll(1.0)
         if m is None or m.error():
-            idle += 1
             continue
-        idle = 0
         arrived = m.timestamp()[1] / 1000
+        if arrived > started:  # heartbeat den moi giay nen topic khong bao gio im: chi doc toi luc bat dau
+            continue
+        last = time.time()
         if arrived >= since:
             out.append((arrived, json.loads(m.value())))
     c.close()
