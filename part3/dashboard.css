@@ -8,12 +8,14 @@
 
 /* Ô nền: mọi chữ nằm trong một ô */
 .st-key-dau,.st-key-coin,.st-key-tre,.st-key-tin,.st-key-canhbao,.st-key-doichieu,.st-key-dulieu{background:#fff;border-radius:16px;padding:16px 18px}
-.st-key-khoi{background:var(--muc);border-radius:16px;padding:20px 24px 18px;color:#fff}
+.st-key-khoi{scroll-margin-top:14px;background:var(--muc);border-radius:16px;padding:20px 24px 18px;color:#fff}
 /* Nút trên khối đậm */
 .st-key-bieudo{margin-top:18px}
 .st-key-bieudo label,.st-key-bieudo label *{color:#C6D2E2!important}
 .st-key-bieudo button{background:#22334F!important;border-color:#3A4F70!important;color:#fff!important}
 .st-key-bieudo button *{color:inherit!important}
+.st-key-bieudo button{padding-inline:10px!important}
+.st-key-bieudo>div:first-child,.st-key-bieudo [data-testid=stLayoutWrapper] [data-testid=stHorizontalBlock]{column-gap:12px}
 .st-key-bieudo button:hover{background:#2F4468!important}
 .st-key-bieudo .trong{background:#22334F}
 .st-key-dau{padding:10px 18px}
@@ -83,6 +85,7 @@ button[kind=segmented_controlActive] *,button[kind=pillsActive] *,button[data-va
 .ts{display:grid;gap:4px;margin:12px 0 2px;font-size:.875rem;color:var(--phu)}
 .ts i{font-style:normal;height:30px;border-radius:6px;display:flex;align-items:center;padding:0 10px;color:#fff;font-weight:700}
 .ts .truoc{background:var(--giam);margin-bottom:6px}.ts .sau{background:var(--tang);padding:0}
+.ts div{display:flex;align-items:center;gap:10px}
 .ts em{font-style:normal;font-weight:700;color:var(--tang);font-size:1rem}
 
 /* Tin và cảnh báo */
