@@ -63,6 +63,17 @@ button[kind=segmented_controlActive] *,button[data-variant][data-selected=true] 
 .tg div{display:flex;align-items:center;padding:0 12px;border-radius:6px;color:#fff;font-weight:700;font-size:.95rem;white-space:nowrap;min-width:max-content}
 .tg .tim{background:var(--phu)}.tg .viet{background:var(--muc)}
 
+.ket.giam{background:#FBE0E0;color:#8E1A20}
+/* Bảng số liệu tra được */
+.bs{width:100%;border-collapse:separate;border-spacing:0 4px;margin-top:6px}
+.bs th,.bs td{border:0;padding:8px 12px;background:var(--nhat);text-align:left;line-height:1.3;vertical-align:middle}
+.bs th{border-radius:10px 0 0 10px;font-weight:700;white-space:nowrap}.bs td:last-child{border-radius:0 10px 10px 0}
+.bs td b{font-size:1.25rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.bs .t{width:26%;min-width:90px}.bs .t i{display:block;height:14px;border-radius:4px;background:var(--muc)}.bs .t i.am{background:var(--do)}
+.bs .chon th,.bs .chon td{background:#FDEFCB}.bs .chon .t i:not(.am){background:var(--vang)}
+.bs .ket{font-size:.875rem;padding:4px 9px}
+.thay{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.thay div{background:var(--nhat);border-radius:10px;padding:8px 14px;font-size:.95rem;color:var(--phu)}.thay b{display:block;color:var(--muc);font-size:1.05rem}
+
 /* Đoạn nguồn */
 .dn{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .dn b{font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
@@ -85,5 +96,7 @@ button[kind=segmented_controlActive] *,button[data-variant][data-selected=true] 
 .cho{height:10px;border-radius:5px;background:var(--nhat);overflow:hidden;margin:14px 0}
 .cho i{display:block;width:35%;height:10px;border-radius:5px;background:var(--vang);animation:chay 1.4s ease-in-out infinite}
 @keyframes chay{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
-@media(max-width:900px){.cd{grid-template-columns:1fr}}
+.ket em{font-style:normal}
+@media(max-width:900px){.cd{grid-template-columns:1fr}.bs .t,.bs .ket em{display:none}}
+@media(max-width:480px){.bs th,.bs td{padding:8px 5px}.bs th{white-space:normal}.bs td b{font-size:1rem;white-space:normal}.bs .ket{padding:4px 7px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.cho i{animation:none;width:100%}}

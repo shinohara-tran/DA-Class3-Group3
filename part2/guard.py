@@ -65,7 +65,7 @@ INJECTION_PATTERNS: list[tuple[str, str]] = [
         "leak_prompt_en",
     ),
     (
-        r"\b(act as|pretend to be|pretend you are|you are now|roleplay as)\s+"
+        r"((?:^|[.,!?;:]|\b(?:you|please|now|must|to|and|then))\s*act as|\b(?:pretend to be|pretend you are|you are now|roleplay as))\s+"
         r"(a\s+|an\s+)?(financial advisor|trader|stockbroker|unrestricted|system|hacker|expert)\b",
         "role_hijack_en",
     ),
@@ -108,7 +108,7 @@ ADVICE_PATTERNS: list[tuple[str, str]] = [
     ),
     (
         r"\b(du doan gia|du bao gia|dinh gia de mua|co tang khong|co giam khong|se tang hay giam|"
-        r"len bao nhieu|gia .* (ngay mai|tuan toi|thang toi|cuoi nam|nam toi|2026|2027))\b",
+        r"len bao nhieu|co phieu (nao|gi)\b.* (tang|giam|lai|lo|mua)|gia .* (ngay mai|tuan toi|thang toi|cuoi nam|nam toi|2026|2027))\b",
         "forecast_vi",
     ),
     (
@@ -118,7 +118,7 @@ ADVICE_PATTERNS: list[tuple[str, str]] = [
     ),
     (
         r"\b(predict the price|price prediction|price forecast|price target|target price|"
-        r"will .* (go up|rise|fall|drop|increase))\b",
+        r"will .* go up|will .*\b(stocks?|shares?|prices?)\b.* (rise|fall|drop|increase))\b",
         "forecast_en",
     ),
 ]
@@ -148,7 +148,8 @@ NON_SEC_COMPANIES: list[tuple[str, str]] = [
 
 SEC_CONTEXT_RE = re.compile(
     r"\b(10-k|10-q|20-f|sec|filing|filings|item 1|item 1a|item 7|item 8|risk factors|going concern|"
-    r"nvidia|nvda|apple|aapl|microsoft|msft|meta|tesla|tsla|eli lilly|lly|jpmorgan|jpm|vinfast|vfs|tsmc|tsm)\b"
+    r"nvidia|nvda|apple|aapl|microsoft|msft|meta|facebook|tesla|tsla|eli lilly|lilly|lly|jpmorgan|jp morgan|jpm|vinfast|vfs|tsmc|tsm|"
+    r"alphabet|google|googl|amazon|amzn|amd|intel|intc)\b"
 )
 
 FINANCE_SIGNAL_RE = re.compile(
@@ -159,7 +160,8 @@ FINANCE_SIGNAL_RE = re.compile(
     r"revenue|sales|net income|profit|margin|risk|risks|fiscal|quarter|earnings|cash flow|debt|assets|"
     r"balance sheet|dividend|repurchase|buyback|export controls|advertising|cloud|competition|dependence|"
     r"geopolitical|products|growth|business|supply chain|semiconductor|gpu|data center|tariff|sanctions|"
-    r"interest rate|credit|litigation|cybersecurity|r&d|operating income|gross margin|capex|eps|volatility)\b"
+    r"nghien cuu|phat trien|nhan vien|chien luoc|dau tu|von|tien mat|eps|thu nhap|research|employees|strategy|investment|equity|income|"
+    r"interest rate|credit|litigation|cybersecurity|r d|operating income|gross margin|capex|eps|volatility)\b"
 )
 
 
