@@ -6,6 +6,7 @@ from html import escape
 import json
 import os
 from pathlib import Path
+import time
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 import pandas as pd
@@ -63,12 +64,18 @@ state.setdefault('view',0)
 state.setdefault('focus',None)
 state.setdefault('mo_luc',datetime.now(timezone.utc))
 
-@st.cache_resource
+@st.cache_resource(show_spinner='Đang nạp nến từ Redpanda')
 def connection(brokers):
     live=LiveBars(brokers)
     atexit.register(live.close)
     signals=LiveBars(brokers,SignalStore(),('news.sentiment','crypto.alerts'))
     atexit.register(signals.close)
+    # Đợi nạp xong các nến đã có (tối đa 4 giây) để lần vẽ đầu tiên đủ dữ liệu, khỏi chờ nhịp làm mới sau.
+    seen=0
+    for _ in range(40):
+        time.sleep(.1)
+        if live.error or 0<seen==live.store.received: break
+        seen=live.store.received
     return live,signals
 
 live,signals=connection(os.getenv('REDPANDA_BOOTSTRAP_SERVERS','localhost:19092'))

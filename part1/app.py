@@ -27,6 +27,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from huggingface_hub import hf_hub_download
+from huggingface_hub.errors import LocalEntryNotFoundError
 from sklearn.decomposition import PCA
 from tokenizers import Tokenizer
 
@@ -111,7 +112,8 @@ def is_name_char(ch: str) -> bool:
 
 def validate_name(text: str) -> tuple[str, list[str]]:
     """NI-4: kiểm tra tên trước khi embed. Trả (tên đã làm sạch, cảnh báo); lỗi chặn thì raise ValueError."""
-    s = " ".join(text.split())
+    # Chữ có dấu gõ kiểu rời (macOS, chép từ PDF) nhìn giống hệt nhưng mô hình đa ngữ đọc thành chữ khác.
+    s = " ".join(unicodedata.normalize("NFKC", text).replace("’", "'").replace("\u200b", " ").split())
     if not s:
         raise ValueError("Chưa nhập tên.")
     if not any(ch.isalpha() for ch in s):
@@ -124,7 +126,8 @@ def validate_name(text: str) -> tuple[str, list[str]]:
     # Giữ chữ cái, khoảng trắng và . - ' (viết tắt, tên ghép); bỏ emoji và ký hiệu khác.
     if any(not (ch.isdigit() or is_name_char(ch)) for ch in s):
         notes.append("Đã bỏ emoji/ký hiệu không thuộc họ tên trước khi embed.")
-    cleaned = " ".join("".join(ch for ch in s if is_name_char(ch)).split())
+    # Dấu câu thì thay bằng khoảng trắng: "Nguyễn,Văn A" không dính thành "NguyễnVăn A".
+    cleaned = " ".join("".join(ch if is_name_char(ch) else " " if unicodedata.category(ch)[0] == "P" else "" for ch in s).split())
     return cleaned, notes
 
 
@@ -147,12 +150,19 @@ def normalize_name(
     return " ".join(tokens)
 
 
+def fetch(repo, file):
+    """Đã tải rồi thì dùng luôn bản trên máy, không hỏi lại mạng ở mỗi lần mở app."""
+    try:
+        return hf_hub_download(repo, file, local_files_only=True)
+    except LocalEntryNotFoundError:
+        return hf_hub_download(repo, file)
+
+
 @st.cache_resource(show_spinner="Đang tải mô hình (ONNX local)...")
 def load_embedder(repo: str = MODEL_REPO):
     import os
     folder = os.getenv("MINILM_DIR") if repo == MODEL_REPO else None
-    tok_path = str(Path(folder)/"tokenizer.json") if folder else hf_hub_download(repo, "tokenizer.json")
-    model_path = str(Path(folder)/ONNX_FILE) if folder else hf_hub_download(repo, ONNX_FILE)
+    tok_path, model_path = (str(Path(folder)/f) if folder else fetch(repo, f) for f in ("tokenizer.json", ONNX_FILE))
     tok = Tokenizer.from_file(tok_path)
     tok.no_padding()
     tok.enable_truncation(MAX_TOKENS)
@@ -169,6 +179,7 @@ def unknown_tokens(text: str, repo: str) -> int:
     return sum(t in ("[UNK]", "<unk>") for t in load_embedder(repo)[0].encode(text).tokens)
 
 
+@st.cache_data(show_spinner=False, max_entries=2000)
 def embed_text(text: str, repo: str = MODEL_REPO) -> tuple[np.ndarray, float]:
     tok, sess = load_embedder(repo)
     t0 = time.perf_counter()
@@ -261,34 +272,36 @@ def label_offsets(P, texts, width):
     """Độ lệch (px) của từng nhãn so với điểm, sao cho nhãn không đè nhãn khác, không đè điểm và không ra ngoài khung.
     P tính bằng px, trục y hướng lên. Nhãn phải dời xa thì nối về điểm bằng đường dẫn."""
     P = np.asarray(P, float)
+    n, ways = len(P), np.array([(0, 1), (0, -1), (1, 0), (-1, 0), (.8, .8), (-.8, .8), (.8, -.8), (-.8, -.8)])
     box = np.array([[4.6 * len(t) + 7, 13] for t in texts])  # nửa rộng, nửa cao
-    ways = np.array([(0, 1), (0, -1), (1, 0), (-1, 0), (.8, .8), (-.8, .8), (.8, -.8), (-.8, -.8)])
     mid = (P[:, 0].min() + P[:, 0].max()) / 2
-    line = np.linspace(.1, .9, 9)[:, None, None]
-
-    def place(order):
-        total, out, C, B = 0, {}, np.empty((0, 2)), np.empty((0, 2))
-        for k in order:
-            far = np.repeat([0, 20, 40, 64, 90], len(ways))
-            D = np.tile(ways, (5, 1)) * (box[k] + 13 + far[:, None])
-            at, Q = P[k] + D, P[np.linalg.norm(P - P[k], axis=1) > 4]
-            path = P[k] + D * line  # các điểm trên đường dẫn
-            hits = 3 * (np.abs(at[:, None] - Q) < box[k] + 9).all(-1).sum(1)
-            hits += 2 * (np.abs(at[:, None] - C) < box[k] + B).all(-1).sum(1)
-            hits += (np.abs(path[:, :, None] - C) < B).all(-1).any(0).sum(1)
-            hits += (np.linalg.norm(path[:, :, None] - Q, axis=-1) < 7).any(0).sum(1)
-            hits += 3 * (np.abs(at[:, 0] - mid) + box[k][0] > width / 2)
-            score = hits * 100 + np.linalg.norm(D, axis=1) * 1.6
-            b = int(score.argmin())
-            total += score[b]
-            out[k] = (float(D[b, 0]), float(-D[b, 1]))
-            C, B = np.vstack([C, at[b]]), np.vstack([B, box[k]])
-        return total, out
+    far = np.repeat([0, 20, 40, 64, 90], len(ways))
+    # Mỗi nhãn có 40 chỗ để thử. Tính sẵn mọi cặp va chạm một lần, sau đó thử các thứ tự chỉ còn là cộng bảng.
+    D = np.tile(ways, (5, 1)) * (box[:, None] + 13 + far[:, None])
+    at = P[:, None] + D
+    path = P[:, None, None] + D[:, :, None] * np.linspace(.1, .9, 9)[:, None]  # các điểm trên đường dẫn
+    other = (np.linalg.norm(P[:, None] - P, axis=-1) > 4)[:, None]
+    alone = 3 * ((np.abs(at[:, :, None] - P) < box[:, None, None] + 9).all(-1) & other).sum(-1)
+    alone += ((np.linalg.norm(path[:, :, :, None] - P, axis=-1) < 7).any(2) & other).sum(-1)
+    alone += 3 * (np.abs(at[..., 0] - mid) + box[:, :1] > width / 2)
+    alone = alone * 100 + np.linalg.norm(D, axis=-1) * 1.6
+    spot, size = at.reshape(-1, 2), np.repeat(box, len(far), axis=0)
+    clash = 2. * (np.abs(spot[:, None] - spot) < size[:, None] + size).all(-1)
+    clash += (np.abs(path.reshape(-1, 9, 1, 2) - spot) < size).all(-1).any(1)
+    clash = 100 * clash.T.reshape(n, len(far), n, len(far))  # [nhãn đã đặt, chỗ của nó, nhãn đang đặt, chỗ thử]
 
     # Thứ tự đặt nhãn quyết định kết quả ở cụm đông, nên thử vài thứ tự rồi lấy cái ít đè nhất.
-    rng, n = np.random.default_rng(0), len(P)
-    out = min((place(o) for o in [range(n), *(rng.permutation(n) for _ in range(80))]), key=lambda t: t[0])[1]
-    return [out[k] for k in range(n)]
+    rng = np.random.default_rng(0)
+    orders = np.array([range(n), *(rng.permutation(n) for _ in range(80))])
+    cost, total, spots, row = np.repeat(alone[None], len(orders), axis=0), np.zeros(len(orders)), np.zeros(orders.shape, int), np.arange(len(orders))
+    for k in orders.T:
+        here = cost[row, k]
+        pick = here.argmin(1)
+        total += here[row, pick]
+        spots[row, k] = pick
+        cost += clash[k, pick]
+    best = D[np.arange(n), spots[total.argmin()]]
+    return [(float(dx), float(-dy)) for dx, dy in best]
 
 
 def name_tags(points, names, i, offsets, **where):
@@ -673,7 +686,7 @@ def main():
             rows = "".join(f'<div class="h {"nhat" if k == best else ""}"><span>{escape(names[k])}</span><span>{so(sims[k])}</span><div class="r">{bar(sims[k], before[k])}</div></div>' for k in order)
             extra = f'<p class="nho" style="margin-top:8px">So sánh dạng "{escape(prepare(name))}". Vạch đỏ là cosine trước khi chuẩn hóa.</p>' if use_norm else ""
             st.html(f'''<p class="kq">Trong nhóm, giống nhất với</p><p class="ai">{escape(names[best])}</p><p class="to">{so(sims[best])}</p>
-                <span class="ket {tone}">{text}</span><div class="cos">{rows}</div>{extra}<p class="nho" style="margin-top:8px">Cosine tính trong {so(ms, 1)} mili giây</p>''')
+                <span class="ket {tone}">{text}</span><div class="cos">{rows}</div>{extra}<p class="nho" style="margin-top:8px">Mô hình đổi tên thành vector trong {so(ms, 1)} mili giây</p>''')
 
     keys = ([MOI] if vec is not None else []) + [r["name"] for r in records]
     if state.chon not in keys:
@@ -727,7 +740,7 @@ def main():
         if samples:
             st.pills("Đưa một tên lên bản đồ", samples, key="mau_tinh_huong", on_change=use_sample, args=("mau_tinh_huong",))
     if state.pop("cuon", False):
-        st.html(f"<script>/*{escape(typed[:30])}*/document.querySelector('[data-testid=stMain]').scrollTo({{top:0,behavior:'smooth'}})</script>", unsafe_allow_javascript=True)
+        st.html(f"<script>/*{hash(typed)}*/document.querySelector('[data-testid=stMain]').scrollTo({{top:0,behavior:'smooth'}})</script>", unsafe_allow_javascript=True)
 
 
 if __name__ == "__main__":

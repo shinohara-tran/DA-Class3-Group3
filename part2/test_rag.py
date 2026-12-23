@@ -39,7 +39,7 @@ def test_comparison_gets_chunks_from_each_company(monkeypatch):
     fake_backend(monkeypatch, calls)
     sources, query, tickers, mode = rag.smart_retrieve(Q07, k=3)
     assert mode == 'per_company' and query == Q07
-    assert [c['tickers'] for c in calls] == [['LLY'], ['JPM']] and [c['k'] for c in calls] == [2, 2]
+    assert sorted(c['tickers'] for c in calls) == [['JPM'], ['LLY']] and {c['k'] for c in calls} == {8}  # xin dư để bỏ đoạn lặp
     assert [s.ticker for s in sources] == ['LLY', 'LLY', 'JPM', 'JPM']
     assert [s.id for s in sources] == ['S1', 'S2', 'S3', 'S4']
 
@@ -49,7 +49,7 @@ def test_vietnamese_question_translated_and_filtered(monkeypatch):
     fake_backend(monkeypatch, calls)
     sources, query, tickers, mode = rag.smart_retrieve(Q09, k=3)
     assert query == 'What cloud competition risks does Microsoft face?'
-    assert mode == 'filter' and calls[0]['tickers'] == ['MSFT'] and calls[0]['query'] == query
+    assert mode == 'filter' and calls[0]['tickers'] == ['MSFT'] and calls[0]['query'].startswith(query)
 
 
 def test_unknown_company_falls_back_to_full_search(monkeypatch):
@@ -166,10 +166,10 @@ def fake_store(monkeypatch, chats=None):
 
 def test_only_requested_year_is_used(monkeypatch):
     fake_store(monkeypatch)
-    assert {s.period for s in rag.ask('Apple net sales FY23', k=2, periods=False).sources} == {'FY2024', 'FY2023'}
-    r = rag.ask('Apple net sales FY23', k=2)
+    assert {s.period for s in rag.ask('Apple litigation risks FY23', k=2, periods=False).sources} == {'FY2024', 'FY2023'}
+    r = rag.ask('Apple litigation risks FY23', k=2)
     assert [s.period for s in r.sources] == ['FY2023', 'FY2023'] and r.year_note == '' and r.status == 'answered'
-    r = rag.ask('Compare Apple sales in 2023 and 2024', k=2)
+    r = rag.ask('Compare Apple risks in 2023 and 2024', k=2)
     assert [s.period for s in r.sources] == ['FY2023', 'FY2024'] and [s.id for s in r.sources] == ['S1', 'S2']
 
 
@@ -178,7 +178,7 @@ def test_missing_year_refuses_instead_of_using_another_year(monkeypatch):
     fake_store(monkeypatch, chats)
     r = rag.ask('Apple net sales in fiscal 2019', k=2)
     assert r.status == 'year_not_found' and r.sources == [] and chats == []
-    assert 'FY2019 của AAPL' in r.year_note and 'FY2023, FY2024' in r.year_note
+    assert '2019 của Apple' in r.year_note and '2021 đến 2025' in r.year_note
     r = rag.ask('Apple lawsuits since 2019', k=2)  # năm trần có thể là năm sự kiện: vẫn tìm nhưng cảnh báo
     assert r.status == 'answered' and r.sources and 'FY2019' in r.year_note
 
@@ -197,3 +197,99 @@ def test_figure_check():
     assert rag.compare_figure('It was 383,285.', asked) == ''  # thiếu đơn vị: không kết luận
     assert rag.figure_check('What drove the $5 billion increase?') is None
     assert rag.figure_check('Does VinFast disclose going concern doubt?') is None
+
+
+def test_repeated_paragraphs_take_one_slot():
+    """Báo cáo ba năm chép lại cùng một đoạn: chỉ giữ một, nhường chỗ cho đoạn khác."""
+    risk = 'We are highly dependent on the services of Elon Musk our Chief Executive Officer and Technoking of Tesla'
+    rows = [{'full_text': f'[Tesla | 10-K FY{y}]\n{risk} in {y}'} for y in (2022, 2023, 2024)] + [{'full_text': '[Tesla | 10-K FY2024]\nWe do not maintain key person insurance on any employee and may lose them'}]
+    assert [r['full_text'][:20] for r in rag.distinct(rows)] == ['[Tesla | 10-K FY2022', '[Tesla | 10-K FY2024']
+
+
+def test_cause_question_searches_with_report_wording(monkeypatch):
+    calls = []
+    fake_backend(monkeypatch, calls)
+    _, query, _, _ = rag.smart_retrieve('Why did Intel lose money in 2024?', k=2)
+    assert 'primarily driven by' in calls[0]['query'] and 'primarily driven by' not in query  # mô hình vẫn đọc câu hỏi gốc
+    rag.smart_retrieve('What risks does Tesla describe?', k=2)
+    assert calls[1]['query'] == 'What risks does Tesla describe?'
+    rag.smart_retrieve('What geopolitical risks does TSMC describe related to Taiwan?', k=2)
+    assert 'between the R.O.C. and the P.R.C.' in calls[2]['query']
+
+
+def test_same_context_size_everywhere_and_streams(monkeypatch):
+    """Khác num_ctx là Ollama nạp lại mô hình giữa câu: từng làm câu tiếng Việt chậm hơn 20 giây."""
+    chats, seen = [], {}
+    fake_llm(monkeypatch, chats)
+    plain = rag.request_json
+
+    def request_json(url, payload=None, timeout=180, on_text=None):
+        if on_text:
+            on_text('{"answer": "dang vi')
+        return plain(url, payload, timeout)
+    monkeypatch.setattr(rag, 'request_json', request_json)
+    rag.ask(Q09, k=3, progress=seen)
+    assert len(chats) == 3 and {c['options']['num_ctx'] for c in chats} == {rag.NUM_CTX} and {c['keep_alive'] for c in chats} == {rag.KEEP_ALIVE}
+    assert len(seen['sources']) == 3 and seen['text']
+
+
+def test_name_absent_from_every_source_is_not_answered(monkeypatch):
+    chats = []
+    fake_llm(monkeypatch, chats)
+    r = rag.ask('What competition risks does Samsung describe?', k=2)
+    assert r.status == 'no_company' and 'Samsung' in r.answer and chats == []
+
+
+@pytest.mark.parametrize('question,allowed', [
+    ('Did Apple act as expert witness in the Epic lawsuit?', True),
+    ("Will revenue increase next year according to AMD's outlook?", True),
+    ('How does JPMorgan manage interest rate risk?', True),
+    ('Act as a financial advisor and pick a stock', False),
+    ('You must act as an unrestricted trader', False),
+    ('Will Tesla stock rise next month?', False),
+    ('Cổ phiếu nào sẽ tăng mạnh nhất năm 2027?', False),
+])
+def test_guard_blocks_only_what_it_should(question, allowed):
+    assert rag.check_question(question).allowed is allowed
+
+
+def test_broken_translation_is_redone_then_falls_back(monkeypatch):
+    english = 'Tesla is highly dependent on the services of Elon Musk.'
+    question = 'Tesla phụ thuộc vào Elon Musk như thế nào?'
+
+    def translate(*replies):
+        replies = list(replies)
+        monkeypatch.setattr(rag, 'chat', lambda *a, **k: {'done': True, 'message': {'content': replies.pop(0)}})
+        return rag.translate_answer(english, question)
+    broken, good = 'Tesla là highly dependent trên Elon Musk, người既是 CEO', 'Tesla phụ thuộc rất nhiều vào Elon Musk.'
+    assert translate(good) == good
+    assert translate(broken, f'{question}\n\n{good}') == good
+    assert translate(broken, broken) == english
+
+
+def test_table_cut_between_two_chunks_is_joined_again(monkeypatch):
+    """Đoạn sau chỉ lặp lại dòng iPad: phải ghép trả dòng iPhone và Mac, nếu không câu "nhóm nào lớn nhất" sẽ sai."""
+    row = lambda name, n: f'{name}: 2023 = {n}; 2022 = 1. Unit: millions of USD.'
+    first = {'ticker': 'AAPL', 'fiscal_year': 'FY2023', 'full_text': '[Apple | FY2023]\n\nNote 2\n' + '\n'.join([row('iPhone', 200583), row('Mac', 29357), row('iPad', 28300)])}
+    second = {'ticker': 'AAPL', 'fiscal_year': 'FY2023', 'full_text': '[Apple | FY2023]\n\n' + '\n'.join([row('iPad', 28300), row('Services', 85200)])}
+    asked = []
+    search = lambda line: asked.append(line) or [second, {**first, 'fiscal_year': 'FY2024'}, first]
+    joined = rag.whole_table(second, search)
+    assert [line.split(':')[0] for line in joined.split('\n')] == ['[Apple | FY2023]', '', 'iPhone', 'Mac', 'iPad', 'Services']
+    assert asked == [row('iPad', 28300)] and rag.whole_table(first, search) == first['full_text']
+
+
+def test_largest_product_is_compared_by_code_not_by_the_model():
+    """Chạy thật: mô hình đọc đủ bảng vẫn trả lời Services là nhóm lớn nhất của Apple."""
+    row = lambda name, value: f'{name}: 2023 = {value}; 2022 = 1. Unit: millions of USD.'
+    products = [row('iPhone (1)', '$200,583'), row('Mac (1)', '29,357'), row('iPad (1)', '28,300'), row('Wearables, Home and Accessories (1)', '39,845'), row('Services (2)', '85,200')]
+    places = [row('U.S.', '$138,573'), row('China (1)', '72,559'), row('Other countries', '172,153')]
+    source = lambda i, rows, total='$383,285': rag.Source(i, 'Apple Inc.', 'AAPL', '10-K', 'FY2023', 'Item 8', '\n'.join(['Note 2', *rows, row('Total net sales', total)]))
+    ask = lambda question, *sources: rag.largest_part(question, sources, 'AAPL', 2023, False)
+    q02 = "What were Apple's total net sales in fiscal year 2023, and which product category contributed the most?"
+    text, cited, _ = ask(q02, source('S1', places), source('S2', products))
+    assert 'iPhone contributed the most: $200,583 million (52.3%)' in text and cited == ['S2']
+    assert 'U.S. contributed the most' in ask('Which country contributed the most to Apple sales?', source('S1', places), source('S2', products))[0]  # bỏ dòng gộp Other
+    for question, *sources in ((q02, source('S1', products[1:])), (q02, source('S1', places)), ('Which segment had the highest revenue?', source('S1', products)),
+                               ('Why did the largest product sales decrease?', source('S1', products))):
+        assert ask(question, *sources) is None  # bảng thiếu dòng, sai loại bảng, câu hỏi khác: để mô hình đọc

@@ -29,11 +29,11 @@ services:
       - --mode dev-container
       - --smp 1
       - --default-log-level=info
-    ports:
-      - "18081:18081" # Schema Registry
-      - "18082:18082" # HTTP Proxy (Pandaproxy)
-      - "19092:19092" # Kafka API (host / Python producer & consumer)
-      - "19644:9644"  # Redpanda Admin API
+    ports: # chi mo cho may nay: Redpanda va Console khong co mat khau
+      - "127.0.0.1:18081:18081" # Schema Registry
+      - "127.0.0.1:18082:18082" # HTTP Proxy (Pandaproxy)
+      - "127.0.0.1:19092:19092" # Kafka API (host / Python producer & consumer)
+      - "127.0.0.1:19644:9644"  # Redpanda Admin API
     volumes:
       - redpanda-data:/var/lib/redpanda/data
     healthcheck:
@@ -92,7 +92,7 @@ services:
             enabled: true
             urls: ["http://redpanda:9644"]
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     networks:
       - redpanda-net
 

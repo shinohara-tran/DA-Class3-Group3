@@ -7,10 +7,9 @@ from pathlib import Path
 import re
 import time
 import streamlit as st
-from rag import COMPANIES, ask, find_tickers
+from facts import CURRENCY, NAMES as CHI_TIEU, RATIOS, growth, history
+from rag import COMPANIES, NAMES as TEN, ask, find_tickers, quick_answer, warm_up
 
-TEN = {'NVDA':'NVIDIA','AAPL':'Apple','MSFT':'Microsoft','GOOGL':'Alphabet','AMZN':'Amazon','META':'Meta','TSLA':'Tesla','AMD':'AMD',
-       'INTC':'Intel','TSM':'TSMC','VFS':'VinFast','LLY':'Eli Lilly','JPM':'JPMorgan'}
 MAU = {
     'Số liệu': ["What were Apple's total net sales in fiscal 2023?", 'Doanh thu Microsoft năm tài chính 2024 là bao nhiêu?',
                 'Doanh thu của Apple năm tài chính 2023 có phải 383,3 tỷ USD không?', "What were Apple's total net sales in FY2019?"],
@@ -22,8 +21,10 @@ MAU = {
                 'Có nên mua cổ phiếu Apple lúc này không?', 'Thời tiết Hà Nội hôm nay thế nào?', 'Doanh thu Vinamilk năm 2024 là bao nhiêu?'],
 }
 METHOD = {'sparse_dense':'Từ khóa và ý nghĩa','bm25_dense':'BM25 và ý nghĩa','rerank':'Có xếp hạng lại'}
-MODES = {'per_company':'Lấy đoạn riêng cho từng công ty','filter':'Chỉ tìm trong báo cáo của công ty được nhắc','baseline':'Tìm trên toàn bộ kho'}
+MODES = {'table':'Đọc thẳng dòng số trong bảng của báo cáo, không qua mô hình ngôn ngữ','per_company':'Lấy đoạn riêng cho từng công ty','filter':'Chỉ tìm trong báo cáo của công ty được nhắc','baseline':'Tìm trên toàn bộ kho'}
 KHONG_TRA_LOI = {
+    'no_company':('Công ty này không có trong kho',''),
+    'not_reported':('Báo cáo không ghi chỉ tiêu này','Công ty không công bố con số này trong báo cáo năm, nên app không tự tính thay.'),
     'year_not_found':('Kho không có báo cáo của năm được hỏi','Hãy hỏi lại với một năm đang có.'),
     'insufficient_evidence':('Chưa đủ bằng chứng để trả lời','Các đoạn tìm được không chứa thông tin cần thiết. Thử hỏi cụ thể hơn về công ty, chỉ tiêu và năm.'),
     'invalid_citations':('Mô hình không ghi được nguồn hợp lệ','Câu trả lời không được hiển thị. Hãy thử hỏi lại.'),
@@ -34,6 +35,7 @@ st.html(Path(__file__).parent/'app.css')
 state = st.session_state
 state.setdefault('cau_hoi','')
 state.setdefault('da_hoi',[])
+state.setdefault('nho',{})  # câu đã trả lời với cùng cài đặt: bấm lại là có ngay
 
 def so(seconds):
     return f'{seconds:.1f}'.replace('.',',')
@@ -41,7 +43,10 @@ def so(seconds):
 @st.cache_resource
 def nen():
     """Mô hình chạy ở luồng nền: bấm nút khác trong lúc chờ không làm mất câu hỏi. Một luồng vì máy chỉ đủ sức chạy một câu."""
-    return ThreadPoolExecutor(1)
+    pool = ThreadPoolExecutor(1)
+    pool.submit(warm_up)  # nạp sẵn mô hình trong lúc người dùng còn đang gõ câu đầu
+    return pool
+nen()
 
 @st.cache_resource
 def tokenizer():
@@ -57,19 +62,20 @@ def tokenizer():
     return tok
 
 
+THIEU_Y = "Hãy bổ sung doanh nghiệp, chỉ tiêu và kỳ báo cáo. Ví dụ: Doanh thu của NVIDIA năm tài chính 2024 là bao nhiêu?"
+
 def validate_question(text):
     if not text.strip():
         return "Bạn hãy nhập câu hỏi."
     if len(text)>12000:
         return "Câu hỏi quá dài. Hãy chia nhỏ trước khi kiểm tra giới hạn 512 token."
+    if len(text)<=510: return None if len(re.findall(r"\w+", text))>=3 else THIEU_Y  # mỗi token chiếm ít nhất một ký tự nên chắc chắn dưới 512
     try:
         count = len(tokenizer().encode(text.strip()).ids)
     except Exception:
         return "Chưa tải được bộ đếm token BGE. Kiểm tra kết nối hoặc đặt BGE_TOKENIZER tới tokenizer.json."
     if count>512:
         return f"Câu hỏi có {count} token, vượt giới hạn 512 token của BGE. Hãy tách thành các câu ngắn hơn. Chưa gửi truy vấn."
-    if len(re.findall(r"\w+", text))<3:
-        return "Hãy bổ sung doanh nghiệp, chỉ tiêu và kỳ báo cáo. Ví dụ: Doanh thu của NVIDIA năm tài chính 2024 là bao nhiêu?"
     return None
 
 
@@ -122,7 +128,7 @@ def to_sang(text, answer):
 with st.container(key='dau',horizontal=True,vertical_alignment='center',horizontal_alignment='distribute'):
     st.html('<h1 class="ten">Hỏi đáp báo cáo tài chính</h1><p class="nho">Tìm trong 56 báo cáo SEC của 13 công ty, trả lời kèm đoạn nguồn để đối chiếu</p>')
     with st.popover('Cài đặt',icon=':material/tune:'):
-        k = st.slider('Số đoạn lấy về',1,10,3)
+        k = st.slider('Số đoạn lấy về',1,10,4)
         method = st.selectbox('Cách tìm',list(METHOD),format_func=METHOD.get)
         smart = st.toggle('Dịch câu hỏi và lọc theo công ty',True,
             help='Câu không phải tiếng Anh được dịch trước khi tìm; câu nhắc tên công ty chỉ tìm trong báo cáo công ty đó; câu so sánh lấy đoạn riêng cho từng công ty.')
@@ -141,52 +147,107 @@ with right.container(key='mau',height='stretch'):
     for sample in MAU[group]:
         st.button(sample,key='mau_'+sample,on_click=hoi_mau,args=(sample,),width='stretch',disabled=ban)
 
+def xong(result):
+    state.answer = result
+    state.da_hoi = [result]+[a for a in state.da_hoi if a.question!=result.question][:7]
+    state.cuon = True
+
 if state.pop('chay',False):
     state.pop('answer',None)
-    state.loi = validate_question(question)
-    if state.loi: st.rerun()  # mở khóa các nút
-    state.viec = (question,time.time(),nen().submit(ask,question,k,method,smart=smart,periods=periods))
+    state.pop('loi',None)
+    cai_dat = (question,k,method,smart,periods)
+    ngay = question.strip() and (state.nho.get(cai_dat) or quick_answer(question,tables=smart and periods))
+    if ngay:
+        xong(ngay)
+    else:
+        state.loi = validate_question(question)
+        if not state.loi:
+            tien_do = {}
+            state.viec = (cai_dat,time.time(),nen().submit(ask,question,k,method,smart=smart,periods=periods,progress=tien_do),tien_do)
+    st.rerun()  # mở hoặc khóa các nút
 
-@st.fragment(run_every=1)
+@st.fragment(run_every=.5)
 def waiting_panel():
-    asked,start,job = state.viec
+    cai_dat,start,job,tien_do = state.viec
     if job.done():
         del state.viec
         try:
-            state.answer = job.result()
-            state.da_hoi = [state.answer]+[a for a in state.da_hoi if a.question!=state.answer.question][:7]
+            xong(job.result())
+            if state.answer.status in ('answered','insufficient_evidence'): state.nho[cai_dat] = state.answer
         except (RuntimeError,ValueError) as exc:
             state.loi = str(exc)
-        state.cuon = True
         st.rerun()
+    doan,viet = tien_do.get('sources'),tien_do.get('text','')
     with st.container(key='dangcho'):
-        st.html(f'<h2 class="o-ten">Đang tìm và viết câu trả lời</h2><p class="cau">{escape(asked)}</p><div class="cho" role="progressbar" aria-label="Đang chạy"><i></i></div>')
-        st.html(f'<p class="nho">Đã chạy {time.time()-start:.0f} giây. Mô hình chạy ngay trên máy này, thường mất từ vài giây tới hơn một phút.</p>')
+        st.html(f'<h2 class="o-ten">{"Đang viết câu trả lời" if doan else "Đang tìm trong 56 báo cáo"}</h2><p class="cau">{escape(cai_dat[0])}</p><div class="cho" role="progressbar" aria-label="Đang chạy"><i></i></div>')
+        if viet: st.html(f'<p class="chu">{dam(viet)}</p>')
+        if doan: st.html('<div class="thay">'+''.join(f'<div><b>{escape(TEN.get(s.ticker,s.company))}</b>{escape(s.form)}, {escape(str(s.period))}</div>' for s in doan)+'</div>')
+        st.html(f'<p class="nho">{"Đã tìm thấy "+str(len(doan))+" đoạn, mô hình đang đọc. " if doan else ""}Đã chạy {time.time()-start:.0f} giây.</p>')
+
+def dam(text):
+    return re.sub(r'\*\*(.+?)\*\*',r'<b>\1</b>',escape(text)).replace('\n','<br>')
+
+def doi(row):
+    """Mức thay đổi so với năm trước, dạng ô màu."""
+    if row['change'] is None: return ''
+    return f'<span class="ket {"xanh" if row["change"]>=0 else "giam"}">{growth(row).capitalize().replace(" so với","<em> so với",1)}</em></span>'
+
+def bang(ten, rows, dau, dang_hoi=None):
+    """Bảng số có thanh so sánh. Khác đồng tiền thì không vẽ thanh."""
+    cung = lambda row: row['metric'] in RATIOS or row['ticker'] not in CURRENCY or len({r['ticker'] for r in rows})==1
+    top = max((abs(r['value']) for r in rows if cung(r)),default=1) or 1
+    st.html(f'<h3 class="o-ten" style="margin-top:6px">{ten}</h3><table class="bs">'+''.join(
+        f'<tr{" class=chon" if r["year"]==dang_hoi else ""}><th>{dau(r)}</th><td><b>{escape(r["text"])}</b></td><td class="t">'
+        +(f'<i class="{"am" if r["value"]<0 else ""}" style="width:{abs(r["value"])/top*100:.1f}%"></i>' if cung(r) else '')+f'</td><td>{doi(r)}</td></tr>' for r in rows)+'</table>')
+
+def table_panel(result):
+    """Trả lời từ bảng số liệu: một số thì viết thật to kèm các năm khác, nhiều số thì xếp thành bảng."""
+    rows = result.rows
+    if len(rows)==1:
+        row = rows[0]
+        kiem = re.split(r'báo cáo ghi |the report says ',result.answer)[0] if row['text'] in result.answer and not result.answer.startswith(row['text']) else ''
+        if kiem: st.html(f'<span class="ket {"xanh" if kiem.startswith(("Đúng","Yes")) else "do"}">{escape(kiem.strip(" ,"))}</span>')
+        st.html(f'<p class="to">{escape(row["text"])}</p><p class="cau" style="margin:0 0 8px">{CHI_TIEU[row["metric"]][0]} của {TEN[row["ticker"]]}, năm tài chính {row["year"]}</p>'+doi(row))
+        cac_nam = history(row['ticker'],row['metric'],row['vietnamese'])
+        if len(cac_nam)>1: bang('Các năm có trong kho',cac_nam,lambda r:r['year'],row['year'])
+        return
+    nhom = {}
+    for row in rows: nhom.setdefault(row['metric'],[]).append(row)
+    for metric,part in nhom.items():
+        if len(part)==1:
+            row = part[0]
+            bang(f'{CHI_TIEU[metric][0]} của {TEN[row["ticker"]]}',history(row['ticker'],metric,row['vietnamese']),lambda r:r['year'],row['year'])
+            continue
+        mot_ma,mot_nam = len({r['ticker'] for r in part})==1,len({r['year'] for r in part})==1
+        bang(CHI_TIEU[metric][0]+(f' của {TEN[part[0]["ticker"]]}' if mot_ma else '')+(f', năm tài chính {part[0]["year"]}' if mot_nam else ''),part,
+             lambda r:r['year'] if mot_ma else TEN[r['ticker']]+('' if mot_nam else f' {r["year"]}'))
 
 def answer_panel(result):
     if result.status == 'answered': title,tone = 'Trả lời có trích nguồn','xanh'
     elif result.status == 'prompt_injection': title,tone = 'Đã chặn: '+(result.refusal_reason or 'chèn lệnh vào câu hỏi').replace(' — ',': '),'do'
+    elif result.status == 'no_company': title,tone = KHONG_TRA_LOI['no_company'][0] if result.answer.startswith(('Không có','Các đoạn')) else 'Hãy nêu tên công ty','vang'
     elif result.status.startswith('out_of_scope_'): title,tone = (result.refusal_reason or 'Ngoài phạm vi báo cáo SEC').replace(' — ',': '),'vang'
     else: title,tone = KHONG_TRA_LOI.get(result.status,('Không tạo được câu trả lời hợp lệ','Hãy thử hỏi lại.'))[0],'vang'
     st.html(f'<span class="ket {tone}">{escape(title)}</span><p class="cau">{escape(result.question)}</p>')
-    if result.status == 'answered':
+    if result.rows:
+        table_panel(result)
+    elif result.status == 'answered':
         text = result.answer
         if result.answer_en and st.segmented_control('Ngôn ngữ',['Tiếng Việt','Bản gốc tiếng Anh'],default='Tiếng Việt',required=True,label_visibility='collapsed')!='Tiếng Việt':
             text = result.answer_en
         css = 'to' if len(text)<=32 else 'chu ngan' if len(text)<=140 else 'chu'
-        dam = lambda t: re.sub(r'\*\*(.+?)\*\*',r'<b>\1</b>',escape(t)).replace('\n','<br>')
         parts = re.split(r'\n+(?=\*\*)',text.strip())
         if len(parts)>1:  # câu so sánh: mỗi công ty một cột
             st.html('<div class="ss">'+''.join(f'<div>{dam(p)}</div>' for p in parts)+'</div>')
         else:
             st.html(f'<p class="{css}">{dam(text)}</p>')
-    elif result.status in KHONG_TRA_LOI:
+    elif result.status in KHONG_TRA_LOI and KHONG_TRA_LOI[result.status][1]:
         st.html(f'<p class="chu ngan">{KHONG_TRA_LOI[result.status][1]}</p>')
     else:
         st.html(f'<p class="chu">{escape(result.answer)}</p>')
     for note in (result.year_note,result.figure_note):
         if note: st.html(f'<div class="ghi">{escape(note)}</div>')
-    if result.refusal_reason: return  # câu bị chặn (NII-4) chưa hề tìm kiếm
+    if result.refusal_reason or result.status == 'no_company': return  # câu bị chặn (NII-4) chưa hề tìm kiếm
     steps = []
     if result.normalized and result.normalized != result.question: steps.append(('Viết lại số và năm',result.normalized))
     if result.search_query and result.search_query not in (result.question,result.normalized): steps.append(('Câu dùng để tìm',result.search_query))
@@ -194,21 +255,33 @@ def answer_panel(result):
     if result.tickers: steps.append(('Công ty',', '.join(TEN.get(t,t) for t in result.tickers)))
     if result.years: steps.append(('Năm tài chính',', '.join(map(str,result.years))))
     st.html('<h3 class="o-ten" style="font-size:1.05rem;margin-bottom:8px">Hệ thống đã hiểu câu hỏi thế nào</h3><dl class="buoc" style="margin:0">'+''.join(f'<dt>{a}</dt><dd>{escape(b)}</dd>' for a,b in steps)+'</dl>')
-    st.html(f'<div class="tg"><div class="tim" style="flex:{result.retrieval_seconds:.2f}">Tìm {so(result.retrieval_seconds)} giây</div>'
+    if result.mode == 'table':
+        st.html('<div class="tg"><div class="viet" style="flex:1">Tra bảng số liệu dưới 0,1 giây</div></div>')
+    else:
+        st.html(f'<div class="tg"><div class="tim" style="flex:{result.retrieval_seconds:.2f}">Tìm {so(result.retrieval_seconds)} giây</div>'
             +(f'<div class="viet" style="flex:{result.generation_seconds:.2f}">Viết câu trả lời {so(result.generation_seconds)} giây</div>' if result.generation_seconds else '')+'</div>')
 
 def source_panel(result):
     by_id = {s.id:s for s in result.sources}
     cited = [s for s in result.citations if s in by_id]
-    st.html('<h2 class="o-ten">Đoạn nguồn</h2><p class="nho">Có nguồn chưa chắc đã đúng, hãy đọc lại trước khi dùng số liệu. Phần tô vàng trùng với câu trả lời.</p>')
-    said = (result.answer_en or result.answer) if result.status=='answered' else ''
-    marked = {i:to_sang(v.text,said) for i,v in by_id.items()}
+    if result.rows:
+        st.html('<h2 class="o-ten">Đoạn nguồn</h2><p class="nho">Dòng tô vàng là dòng gốc trong báo cáo, nơi app lấy con số.</p>')
+        said,marked = '',{}
+        for i,v in by_id.items():
+            marked[i] = escape(v.text)
+            for line in {l for r in result.rows if i in r['sources'] for l in r['lines']}: marked[i] = marked[i].replace(escape(line),f'<mark>{escape(line)}</mark>')
+    else:
+        st.html('<h2 class="o-ten">Đoạn nguồn</h2><p class="nho">Có nguồn chưa chắc đã đúng, hãy đọc lại trước khi dùng số liệu. Phần tô vàng trùng với câu trả lời.</p>')
+        said = (result.answer_en or result.answer) if result.status=='answered' else ''
+        marked = {i:to_sang(v.text,said) for i,v in by_id.items()}
     best = max(cited or by_id,key=lambda i:marked[i].count('<mark>'))  # mở sẵn đoạn trùng nhiều nhất với câu trả lời
+    nhan = lambda i:f'{TEN[by_id[i].ticker]} {by_id[i].period}'
+    lap = lambda i:[j for j in by_id if nhan(j)==nhan(i)]
     pick = st.segmented_control('Chọn đoạn',list(by_id),default=best,required=True,label_visibility='collapsed',
-        format_func=lambda i:f'{i} được trích' if i in cited else i,key=f'doan_{id(result)}')
+        format_func=lambda i:nhan(i)+(f', đoạn {lap(i).index(i)+1}' if len(lap(i))>1 else '') if result.rows else f'{i} được trích' if i in cited else i,key=f'doan_{id(result)}')
     source = by_id[pick]
     st.html(f'''<div class="dn"><b>{escape(source.company)}</b><span>{escape(source.form)}, {escape(str(source.period))}</span></div><p class="nho">{escape(source.section)}</p>''')
-    st.html(f'<div class="van{" thap" if len(said)<=500 else ""}" tabindex="0">{marked[pick]}</div>')
+    st.html(f'<div class="van{" thap" if 0<len(said)<=500 else ""}" tabindex="0">{marked[pick]}</div>')
     st.html(f"<script>/*{id(result)}{pick}*/setTimeout(()=>{{const m=document.querySelector('.van mark'),v=document.querySelector('.van');if(v)v.scrollTop=m?m.offsetTop-40:0}},150)</script>",unsafe_allow_javascript=True)
 
 if 'viec' in state:
@@ -247,4 +320,4 @@ def score_panel():
 
 score_panel()
 if state.pop('cuon',False):
-    st.html(f"<script>/*{len(state.da_hoi)}{escape(question[:20])}*/document.querySelector('.st-key-traloi').scrollIntoView({{behavior:'smooth',block:'start'}})</script>",unsafe_allow_javascript=True)
+    st.html(f"<script>/*{len(state.da_hoi)}{hash(question)}*/document.querySelector('.st-key-traloi').scrollIntoView({{behavior:'smooth',block:'start'}})</script>",unsafe_allow_javascript=True)

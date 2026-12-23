@@ -9,13 +9,13 @@ python part3/news_producer.py --backfill-start 2025-01-01 --no-kafka   # -> data
 python part3/sentiment.py --file data/raw/news_raw.jsonl              # -> data/raw/news_sentiment.jsonl
 ```
 
-Alpaca gần như không gắn mã crypto cho tin, nên lệnh đầu lấy toàn bộ tin rồi lọc bằng từ khoá trong tiêu đề (Bitcoin, Ethereum, Solana, Litecoin, Dogecoin và mã BTC, ETH, SOL, LTC). Lấy 2 năm mất khoảng 30–60 phút. Hai lệnh đều chạy lại được: tin đã lấy hoặc đã chấm sẽ không bị lặp. Xem log của lệnh đầu để biết mỗi tháng có bao nhiêu tin. Nếu LTC hoặc DOGE gần như không có tin thì báo nhóm để tính phương án RSS.
+Alpaca gần như không gắn mã crypto cho tin, nên lệnh đầu lấy toàn bộ tin rồi lọc bằng từ khoá trong tiêu đề (Bitcoin, Ethereum, Solana, Litecoin, Dogecoin và mã BTC, ETH, SOL, LTC). Tên trùng mã nhưng không phải coin (LTC Properties, SOL S.p.A., ETH Zurich...) bị loại bằng danh sách `LOOKALIKE` trong `news_producer.py`. Lấy 2 năm mất khoảng 30–60 phút. Hai lệnh đều chạy lại được: tin đã lấy hoặc đã chấm sẽ không bị lặp. Xem log của lệnh đầu để biết mỗi tháng có bao nhiêu tin. Nếu LTC hoặc DOGE gần như không có tin thì báo nhóm để tính phương án RSS.
 
 ## 2. So FinBERT với CryptoBERT (III14)
 
 ```bash
 python part3/compare_sentiment_models.py --sample      # -> data/labels/sentiment_labels_100.csv
-# mở file CSV, điền cột label: positive / neutral / negative (100 dòng)
+# mở file CSV, điền cột label: positive / neutral / negative
 python part3/compare_sentiment_models.py --evaluate
 ```
 

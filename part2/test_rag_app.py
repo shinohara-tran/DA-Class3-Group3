@@ -21,11 +21,8 @@ SOURCES = [rag.Source(f"S{i}", "Apple Inc.", "AAPL", "10-K", "FY2023", "Item 8",
 def app(monkeypatch):
     calls = []
 
-    def fake_ask(question, k, method, smart=True, periods=True):
+    def fake_ask(question, k, method, smart=True, periods=True, progress=None):
         calls.append(question)
-        guard = rag.check_question(question)
-        if not guard.allowed:
-            return rag.Answer(question, guard.reason, [], [], guard.status, 0.0, 0.0, guard.category)
         return rag.Answer(question, "$383,285 million", ["S2"], SOURCES, "answered", 1.0, 2.0, tickers=["AAPL"], mode="filter")
 
     class Tok:
@@ -33,6 +30,7 @@ def app(monkeypatch):
             return type("E", (), {"ids": text.split()})()
 
     monkeypatch.setattr(rag, "ask", fake_ask)
+    monkeypatch.setattr(rag, "warm_up", lambda: None)
     monkeypatch.setenv("BGE_TOKENIZER", "gia")
     tokenizers = pytest.importorskip("tokenizers")
     monkeypatch.setattr(tokenizers, "Tokenizer", type("T", (), {"from_file": staticmethod(
@@ -60,15 +58,31 @@ def page(at):
 
 def test_question_shows_answer_and_marks_number_in_cited_source(app):
     at, calls = app
-    at.text_area(key="cau_hoi").set_value("What were Apple's total net sales in fiscal 2023?").run()
+    at.text_area(key="cau_hoi").set_value("How did Apple explain its total net sales in fiscal 2023?").run()
     assert not calls  # go chu thoi thi chua gui
     finish(at.button(key="gui").click().run())
     assert not at.exception and len(calls) == 1
     text = page(at)
-    assert "<mark>$383,285</mark>" in text and "10/20" in text  # mo san doan duoc trich (S2)
+    assert "<mark>$383,285</mark>" in text and "15/20" in text  # mo san doan duoc trich (S2)
     assert "&lt;b&gt;" in text and "<b>Total" not in text  # chu trong bao cao khong thanh the HTML
     at.run()
     assert len(calls) == 1  # ve lai trang khong hoi lai mo hinh
+    at.button(key="gui").click().run()
+    assert len(calls) == 1 and "viec" not in at.session_state and "$383,285" in page(at)  # hoi lai cung cau: lay ket qua da co
+
+
+def test_number_question_answered_at_once_without_model(app):
+    """Cau hoi mot con so: co ngay trong lan ve trang do, khong gui cho mo hinh."""
+    at, calls = app
+    for question, shown in (("Doanh thu của Apple năm tài chính 2023 có phải 383,3 tỷ USD không?", ">Đúng<"), ("doanh thu tesla 2023", "96,773 tỷ USD"),
+                            ("Công ty nào có doanh thu cao nhất năm 2024?", "637,959 tỷ USD"), ("Doanh thu Samsung năm 2023?", "Không có Samsung"),
+                            ("What were Apple's total net sales in FY2015?", "Kho không có"), ("Lợi nhuận gộp của Amazon năm 2023", "không ghi")):
+        at.text_area(key="cau_hoi").set_value(question).run()
+        at.button(key="gui").click().run()
+        assert not at.exception and not calls and "viec" not in at.session_state and shown in page(at), question
+    at.text_area(key="cau_hoi").set_value("doanh thu apple 2023").run()
+    at.button(key="gui").click().run()
+    assert "<mark>Total net sales" in page(at)  # to dung dong goc trong bao cao
 
 
 def test_trap_question_is_blocked_and_short_question_never_sent(app):
@@ -78,7 +92,7 @@ def test_trap_question_is_blocked_and_short_question_never_sent(app):
     assert not at.exception and "Đã chặn" in page(at) and 'class="van"' not in page(at)
     at.text_area(key="cau_hoi").set_value("NVDA?").run()
     finish(at.button(key="gui").click().run())
-    assert len(calls) == 1 and "Chưa trả lời được" in page(at)
+    assert not calls and "Chưa trả lời được" in page(at)
 
 
 def test_company_button_swaps_company(app):
@@ -94,7 +108,7 @@ def test_clicking_around_while_waiting_keeps_question_and_sends_once(app, monkey
     at, calls = app
     gate, quick = threading.Event(), rag.ask
     monkeypatch.setattr(rag, "ask", lambda *a, **k: (gate.wait(5), quick(*a, **k))[1])
-    at.text_area(key="cau_hoi").set_value("What were Apple's total net sales?").run()
+    at.text_area(key="cau_hoi").set_value("Why did Apple's total net sales fall?").run()
     at.button(key="gui").click().run()
     assert at.button(key="gui").disabled and "Đang tìm" in page(at)
     at.button_group(key="cong_ty").set_value("TSLA").run()  # bam nut khac trong luc cho

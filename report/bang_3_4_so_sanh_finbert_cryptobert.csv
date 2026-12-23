@@ -1,4 +1,4 @@
 ﻿Mô hình,Accuracy,Macro-F1,Kappa với nhãn tay,Số câu
-FinBERT,0.632,0.546,0.242,87
-CryptoBERT,0.563,0.366,0.135,87
-FinBERT so với CryptoBERT,0.575,,0.016,87
+FinBERT,0.594,0.547,0.302,64
+CryptoBERT,0.422,0.299,-0.028,64
+FinBERT so với CryptoBERT,0.5,,0.004,64
