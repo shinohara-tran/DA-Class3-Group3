@@ -18,7 +18,9 @@ OUT = Path(__file__).resolve().parents[1] / 'report' / 'bang_3_8_niii2_do_tre.cs
 
 def lost(trades, bars):
     """Số lệnh Flink bỏ vì đến trễ: lệnh trong crypto.trades trừ lệnh đếm được trong nến 1s, theo (coin, giây)."""
-    sent = Counter((t['symbol'], int(parse(t['timestamp']))) for t in trades if t['event_type'] == 'trade')
+    end = max((parse(t['timestamp']) for t in trades), default=0) - 4  # vài giây cuối: nến chưa kịp chốt, không phải bị bỏ
+    sent = Counter((t['symbol'], int(parse(t['timestamp']))) for t in trades
+                   if t['event_type'] == 'trade' and parse(t['timestamp']) < end)
     counted = {(b['symbol'], int(parse(b['window_start']))): b['trade_count'] for b in bars if b['window'] == '1s'}
     return sum(sent.values()), {k: n - counted.get(k, 0) for k, n in sent.items() if n > counted.get(k, 0)}
 

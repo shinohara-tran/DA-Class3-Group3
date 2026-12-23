@@ -63,7 +63,7 @@ def test_job_restart_does_not_hide_real_measurements():
 def test_lost_counts_only_real_trades_missing_from_1s_bars():
     def msg(kind, ts):
         return {'event_type': kind, 'symbol': 'BTC/USD', 'timestamp': f'2026-12-22T14:00:{ts}Z'}
-    sent = [msg('trade', '01.200'), msg('trade', '01.900'), msg('trade', '05.000'), msg('heartbeat', '09.000')]
+    sent = [msg('trade', '01.200'), msg('trade', '01.900'), msg('trade', '05.000'), msg('trade', '18.000'), msg('heartbeat', '20.000')]
     bar = {'symbol': 'BTC/USD', 'window': '1s', 'window_start': '2026-12-22T14:00:01Z', 'trade_count': 1}
     total, missing = lost(sent, [bar, {**bar, 'window': '5s', 'trade_count': 3}])
     assert total == 3 and sorted(missing.values()) == [1, 1]
