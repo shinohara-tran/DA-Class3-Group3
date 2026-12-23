@@ -52,6 +52,7 @@ button[kind=segmented_controlActive] *,button[kind=pillsActive] *,button[data-va
 .giu{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center;color:#C6D2E2;font-size:.95rem;line-height:1.4}
 .giu>b{font-size:2.2rem;font-weight:800;font-stretch:112%;letter-spacing:-.03em;color:#fff;line-height:1}
 .giu strong{color:#fff}
+.giu .canh{margin:6px 0 0;padding:5px 10px;border-radius:8px;background:var(--vang);color:#33230A;font-weight:600;width:fit-content}
 .giu .r{height:10px;border-radius:5px;background:#33476A;margin-bottom:5px}.giu .r i{display:block;height:10px;border-radius:5px;background:var(--vang)}
 .chu-giai{display:flex;flex-wrap:wrap;gap:6px 18px;background:var(--muc2);border-radius:10px;padding:10px 14px;font-size:.9rem;color:#DCE5F0;line-height:1.4}
 .chu-giai span{display:inline-flex;align-items:center;gap:7px}

@@ -695,8 +695,9 @@ def main():
                     st.plotly_chart(draw_3d(names, groups, C, i, net, S[i], var), width="stretch", key="pca3d", theme=None, config=dict(displayModeBar=False, scrollZoom=False))
                 else:
                     st.plotly_chart(draw_2d(names, groups, C, i, net, S[i], var), width="stretch", key="pca2d", theme=None, config=dict(displayModeBar=False, scrollZoom=False))
+                low = '<p class="canh">Hình giữ dưới 2/3 hàng xóm, hãy xem theo cosine</p>' if hit < 2 or total < 2 * len(names) else ""
                 st.html(f'''<div class="giu"><b>{d}D</b><div><div class="r"><i style="width:{var[:d].sum():.1f}%"></i></div>Giữ <strong>{so(var[:d].sum(), 2)}%</strong> phương sai.
-                    Đúng <strong>{hit}/3</strong> hàng xóm của {escape(short(names[i]))}, <strong>{total}/{3*len(names)}</strong> của mọi tên</div></div>''')
+                    Đúng <strong>{hit}/3</strong> hàng xóm của {escape(short(names[i]))}, <strong>{total}/{3*len(names)}</strong> của mọi tên{low}</div></div>''')
         st.html(f'''<div class="chu-giai"><span><i style="background:{MAU[NHOM_TV]}"></i>Thành viên</span><span><i class="v" style="background:{MAU[NHOM_NN]}"></i>Tên ngẫu nhiên</span><span><i style="background:#fff"></i>Tên vừa nhập</span><span><i style="background:{VANG}"></i>Đang xem</span>
             <span><i class="n" style="border-color:{LEN}"></i>Gần thật, hình vẽ đúng</span><span><i class="n d" style="border-color:{VANG}"></i>Gần thật nhưng hình đẩy ra xa</span><span><i class="n d" style="border-color:{XUONG}"></i>Hình vẽ gần nhưng thật ra không</span></div>''')
 
