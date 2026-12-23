@@ -9,35 +9,40 @@ Tính năng:
 
 Chạy ứng dụng:
     streamlit run part1/app.py
+
+- U05: giao diện mới, không gian 2D và 3D có đường nối tới hàng xóm thật (đo bằng cosine 384 chiều).
 """
 
 import json
 import re
 import time
 import unicodedata
+from html import escape
 from pathlib import Path
+from urllib.parse import quote
 
 import numpy as np
 import onnxruntime as ort
 import pandas as pd
-import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 from huggingface_hub import hf_hub_download
 from sklearn.decomposition import PCA
 from tokenizers import Tokenizer
 
-ROOT = Path(__file__).resolve().parent.parent
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
 NAMES_DIR = ROOT / "data" / "names"
 MEMBER_FILES = ["hoang.json", "binh.json", "huy.json", "tung.json"]
 MODEL_REPO = "Xenova/all-MiniLM-L6-v2"
 MULTI_REPO = "Xenova/paraphrase-multilingual-MiniLM-L12-v2"
 ONNX_FILE = "onnx/model_quantized.onnx"
 
-COLOR_MAP = {
-    "Thành viên nhóm": "#1f77b4",
-    "Tên ngẫu nhiên (seed=42)": "#e6550d",
-    "Tên mới nhập": "#10b981",
-}
+NHOM_TV, NHOM_NN, NHOM_MOI = "Thành viên nhóm", "Tên ngẫu nhiên", "Tên vừa nhập"
+MOI = "__moi__"  # lựa chọn "tên vừa nhập" trong danh sách đang xem
+MUC, NEN, CHU, VANG, LEN, XUONG = "#14233B", "#1A2C48", "#C6D2E2", "#F4BF4F", "#3FD3A2", "#FF7F7A"
+MAU = {NHOM_TV: "#8DBBFF", NHOM_NN: "#C9B8A6", NHOM_MOI: "#FFFFFF"}
+SYMBOL = {NHOM_TV: "circle", NHOM_NN: "diamond", NHOM_MOI: "circle"}
 
 NI1_CASES = [
     ("Bỏ dấu", "Tran Minh Hoang", "Trần Minh Hoàng"),
@@ -86,6 +91,17 @@ NI4_TYPO_CASES = [
     ("Thiếu 1 chữ", "Đinh Thanh Tùg", "Đinh Thanh Tùng"),
     ("Sai vị trí dấu", "Nguyễn Đức Huy Hòang", "Nguyễn Đức Huy Hoàng"),
 ]
+
+
+def so(value, digits=4):
+    """Số kiểu Việt Nam: 0,7215."""
+    return f"{round(float(value), digits) + 0.0:.{digits}f}".replace(".", ",").replace("-", "−")
+
+
+def short(name):
+    """Hai từ cuối của tên cho nhãn trên hình: Trần Minh Hoàng -> Minh Hoàng."""
+    text = " ".join(name.split()[-2:])
+    return escape(text if len(text) <= 18 else text[:17] + "…")
 
 
 def is_name_char(ch: str) -> bool:
@@ -180,7 +196,7 @@ def load_reference_records() -> list[dict]:
         records.append(
             {
                 "name": d["name"],
-                "group": "Thành viên nhóm",
+                "group": NHOM_TV,
                 "member": d.get("member", d["name"]),
                 "embedding": np.array(d["embedding"], dtype=np.float64),
             }
@@ -190,7 +206,7 @@ def load_reference_records() -> list[dict]:
         records.append(
             {
                 "name": d["name"],
-                "group": "Tên ngẫu nhiên (seed=42)",
+                "group": NHOM_NN,
                 "member": None,
                 "embedding": np.array(d["embedding"], dtype=np.float64),
             }
@@ -203,115 +219,178 @@ def cosine_sim(u: np.ndarray, v: np.ndarray) -> float:
     return float(np.dot(u, v) / denom) if denom > 0 else 0.0
 
 
-def fidelity(original, projected):
-    # Original space uses cosine, displayed coordinates use Euclidean distance.
-    unit = original / np.linalg.norm(original, axis=1, keepdims=True).clip(min=1e-12)
-    def nearest(dist):
-        np.fill_diagonal(dist, np.inf)
-        return np.argsort(dist, axis=1, kind="stable")[:, :3]
-    reference = nearest(1 - unit @ unit.T)
-    mapped = nearest(np.linalg.norm(projected[:, None] - projected[None, :], axis=2))
-    return np.array([len(set(a) & set(b)) for a,b in zip(reference,mapped)])
+def nearest3(dist):
+    """3 chỉ số gần nhất của mỗi hàng, bỏ chính nó."""
+    dist = dist.copy()
+    np.fill_diagonal(dist, np.inf)
+    return np.argsort(dist, axis=1, kind="stable")[:, :3]
 
 
-def build_pca_plots(records: list[dict], new_name: str | None, new_vec: np.ndarray | None):
-    X_ref = np.vstack([r["embedding"] for r in records])
+def cosine_matrix(X):
+    unit = X / np.linalg.norm(X, axis=1, keepdims=True).clip(min=1e-12)
+    return unit @ unit.T
+
+
+def map_neighbours(coords):
+    # Khoảng cách trên hình là Euclid, còn không gian gốc dùng cosine.
+    return nearest3(np.linalg.norm(coords[:, None] - coords[None, :], axis=2))
+
+
+def project(X_ref, new_vec=None):
+    """PCA khớp trên 7 tên gốc; tên mới chỉ được chiếu vào, không làm đổi trục. Trả (tọa độ, % phương sai)."""
     pca = PCA(n_components=3, random_state=42)
-    coords_ref = pca.fit_transform(X_ref)
-    var_ratio = pca.explained_variance_ratio_ * 100.0
-
-    rows = [
-        {
-            "name": r["name"],
-            "group": r["group"],
-            "PC1": float(coords_ref[i, 0]),
-            "PC2": float(coords_ref[i, 1]),
-            "PC3": float(coords_ref[i, 2]),
-        }
-        for i, r in enumerate(records)
-    ]
-
-    if new_name and new_vec is not None:
-        c_new = pca.transform(new_vec.reshape(1, -1))[0]
-        rows.append(
-            {
-                "name": f"{new_name} (mới)",
-                "group": "Tên mới nhập",
-                "PC1": float(c_new[0]),
-                "PC2": float(c_new[1]),
-                "PC3": float(c_new[2]),
-            }
-        )
-
-    df = pd.DataFrame(rows)
-
-    fig_2d = px.scatter(
-        df,
-        x="PC1",
-        y="PC2",
-        color="group",
-        symbol="group",
-        text="name",
-        color_discrete_map=COLOR_MAP,
-        title=f"PCA 2D ({var_ratio[:2].sum():.2f}%)",
-        labels={
-            "PC1": f"PC1 ({var_ratio[0]:.2f}%)",
-            "PC2": f"PC2 ({var_ratio[1]:.2f}%)",
-            "group": "Nhóm",
-        },
-        height=520,
-    )
-    fig_2d.update_traces(
-        marker=dict(size=13, line=dict(width=1.2, color="white")),
-        textposition="top center",
-        textfont=dict(size=12),
-    )
-    fig_2d.update_yaxes(scaleanchor="x", scaleratio=1, constrain="domain")
-    fig_2d.update_xaxes(constrain="domain")
-    fig_2d.update_layout(
-        template="plotly_white",
-        legend=dict(orientation="h", yanchor="top", y=-0.18, xanchor="left", x=0),
-        margin=dict(l=40, r=40, t=70, b=40),
-    )
-
-    fig_3d = px.scatter_3d(
-        df,
-        x="PC1",
-        y="PC2",
-        z="PC3",
-        color="group",
-        symbol="group",
-        text="name",
-        color_discrete_map=COLOR_MAP,
-        title=f"PCA 3D ({var_ratio[:3].sum():.2f}%)",
-        labels={
-            "PC1": f"PC1 ({var_ratio[0]:.2f}%)",
-            "PC2": f"PC2 ({var_ratio[1]:.2f}%)",
-            "PC3": f"PC3 ({var_ratio[2]:.2f}%)",
-            "group": "Nhóm",
-        },
-        height=560,
-    )
-    fig_3d.update_traces(
-        marker=dict(size=7, line=dict(width=0.8, color="white")),
-        textposition="top center",
-        textfont=dict(size=11),
-    )
-    fig_3d.update_layout(
-        template="plotly_white",
-        legend=dict(orientation="h", yanchor="top", y=-0.18, xanchor="left", x=0),
-        scene=dict(camera=dict(eye=dict(x=1.8, y=-1.35, z=0.95))),
-        margin=dict(l=10, r=10, t=70, b=10),
-    )
-    original = np.vstack([X_ref, new_vec]) if new_name and new_vec is not None else X_ref
-    mapped = np.vstack([coords_ref, c_new]) if len(original)>len(X_ref) else coords_ref
-    overlap = {dim: fidelity(original, mapped[:, :dim]) for dim in (2,3)}
-    return fig_2d, fig_3d, var_ratio, overlap
+    coords = pca.fit_transform(X_ref)
+    if new_vec is not None:
+        coords = np.vstack([coords, pca.transform(new_vec.reshape(1, -1))])
+    return coords, pca.explained_variance_ratio_ * 100.0
 
 
-def build_taubyte_check_df(records: list[dict]) -> pd.DataFrame:
+def fidelity(original, projected):
+    """Số hàng xóm (trên 3) của mỗi tên còn đúng trên hình."""
+    pairs = zip(nearest3(1 - cosine_matrix(original)), map_neighbours(projected))
+    return np.array([len(set(a) & set(b)) for a, b in pairs])
+
+
+def links(i, true3, shown3):
+    """Đường nối từ tên đang xem: (chỉ số, loại) với loại là đúng | xa (gần thật, hình đẩy ra) | gan (hình kéo lại, thật ra không gần)."""
+    true, shown = list(true3[i]), list(shown3[i])
+    return ([(int(j), "dung" if j in shown else "xa") for j in true] + [(int(j), "gan") for j in shown if j not in true])
+
+
+def label_offsets(P, texts, width):
+    """Độ lệch (px) của từng nhãn so với điểm, sao cho nhãn không đè nhãn khác, không đè điểm và không ra ngoài khung.
+    P tính bằng px, trục y hướng lên. Nhãn phải dời xa thì nối về điểm bằng đường dẫn."""
+    P = np.asarray(P, float)
+    box = np.array([[4.6 * len(t) + 7, 13] for t in texts])  # nửa rộng, nửa cao
+    ways = np.array([(0, 1), (0, -1), (1, 0), (-1, 0), (.8, .8), (-.8, .8), (.8, -.8), (-.8, -.8)])
+    mid = (P[:, 0].min() + P[:, 0].max()) / 2
+    line = np.linspace(.1, .9, 9)[:, None, None]
+
+    def place(order):
+        total, out, C, B = 0, {}, np.empty((0, 2)), np.empty((0, 2))
+        for k in order:
+            far = np.repeat([0, 20, 40, 64, 90], len(ways))
+            D = np.tile(ways, (5, 1)) * (box[k] + 13 + far[:, None])
+            at, Q = P[k] + D, P[np.linalg.norm(P - P[k], axis=1) > 4]
+            path = P[k] + D * line  # các điểm trên đường dẫn
+            hits = 3 * (np.abs(at[:, None] - Q) < box[k] + 9).all(-1).sum(1)
+            hits += 2 * (np.abs(at[:, None] - C) < box[k] + B).all(-1).sum(1)
+            hits += (np.abs(path[:, :, None] - C) < B).all(-1).any(0).sum(1)
+            hits += (np.linalg.norm(path[:, :, None] - Q, axis=-1) < 7).any(0).sum(1)
+            hits += 3 * (np.abs(at[:, 0] - mid) + box[k][0] > width / 2)
+            score = hits * 100 + np.linalg.norm(D, axis=1) * 1.6
+            b = int(score.argmin())
+            total += score[b]
+            out[k] = (float(D[b, 0]), float(-D[b, 1]))
+            C, B = np.vstack([C, at[b]]), np.vstack([B, box[k]])
+        return total, out
+
+    # Thứ tự đặt nhãn quyết định kết quả ở cụm đông, nên thử vài thứ tự rồi lấy cái ít đè nhất.
+    rng, n = np.random.default_rng(0), len(P)
+    out = min((place(o) for o in [range(n), *(rng.permutation(n) for _ in range(80))]), key=lambda t: t[0])[1]
+    return [out[k] for k in range(n)]
+
+
+def name_tags(points, names, i, offsets, **where):
+    return [dict(**dict(zip("xyz", map(float, p))), text=f"<b>{short(n)}</b>", ax=dx, ay=dy, font=dict(size=14, color=VANG if k == i else "#fff"),
+                 showarrow=True, arrowhead=0, arrowwidth=1, arrowcolor="#7F93B2", standoff=8, bgcolor="rgba(20,35,59,.82)", borderpad=2, **where)
+            for k, (p, n, (dx, dy)) in enumerate(zip(points, names, offsets))]
+
+
+NET = {"dung": (LEN, "solid", 6), "xa": (VANG, "dash", 5), "gan": (XUONG, "dash", 5)}
+
+
+GOC = -.72  # góc nhìn ban đầu quanh trục đứng
+
+
+def eye(t):
+    return dict(eye=dict(x=1.85 * np.cos(t), y=1.85 * np.sin(t), z=.72), center=dict(x=0, y=0, z=-.12))
+
+
+def seen_from(C, t):
+    """Tọa độ gần đúng trên màn hình khi nhìn từ góc t, để đặt nhãn 3D không đè nhau."""
+    look = np.array([np.cos(t) * 1.85, np.sin(t) * 1.85, .72])
+    look /= np.linalg.norm(look)
+    side = np.array([-np.sin(t), np.cos(t), 0])
+    return np.column_stack([C @ side, C @ np.cross(look, side)])
+
+
+def draw_3d(names, groups, C, i, net, sims, var):
+    lo, hi = C.min(axis=0), C.max(axis=0)
+    pad = (hi - lo).max() * .1
+    lo, hi = lo - pad, hi + pad
+    fig = go.Figure()
+    # Cọc và bóng trên mặt sàn giúp nhận ra điểm nào cao, điểm nào ở xa.
+    x, y, z = [], [], []
+    for p in C:
+        x += [p[0], p[0], None]; y += [p[1], p[1], None]; z += [p[2], lo[2], None]
+    fig.add_trace(go.Scatter3d(x=x, y=y, z=z, mode="lines", line=dict(color="#4A6186", width=2), hoverinfo="skip"))
+    fig.add_trace(go.Scatter3d(x=C[:, 0], y=C[:, 1], z=[lo[2]] * len(C), mode="markers", marker=dict(size=5, color="#4A6186"), hoverinfo="skip"))
+    # Ba trục kẻ từ góc sàn xa nhất, nhãn đi theo khi xoay.
+    goc = np.array([lo[0], hi[1], lo[2]]) + pad * np.array([.15, -.15, .15])  # nhích khỏi vách để nét không bị vách che
+    ten_truc = []
+    for k, step in enumerate(np.diag([1, -1, 1]) * (hi - lo) * .97):
+        x, y, z = zip(goc, goc + step)
+        fig.add_trace(go.Scatter3d(x=x, y=y, z=z, mode="lines", line=dict(color="#8FA6C8", width=4), hoverinfo="skip"))
+        ten_truc.append(dict(zip("xyz", goc + step * .94), text=f"PC{k+1} ({so(var[k], 2)}%)", showarrow=False, font=dict(size=13, color=CHU),
+                             xshift=(0, 0, -58)[k], yshift=(-18, -18, 0)[k]))
+    for j, kind in net:
+        color, dash, width = NET[kind]
+        fig.add_trace(go.Scatter3d(x=C[[i, j], 0], y=C[[i, j], 1], z=C[[i, j], 2], mode="lines", line=dict(color=color, width=width, dash=dash), hoverinfo="skip"))
+    fig.add_trace(go.Scatter3d(
+        x=C[:, 0], y=C[:, 1], z=C[:, 2], mode="markers", name="Tên",
+        marker=dict(opacity=1, size=[(20 if k == i else 15) * (1 if SYMBOL[g] == "circle" else .6) for k, g in enumerate(groups)], symbol=[SYMBOL[g] for g in groups],
+                    color=[VANG if k == i else MAU[g] for k, g in enumerate(groups)], line=dict(color=MUC, width=1)),
+        customdata=[[escape(n), so(s)] for n, s in zip(names, sims)],
+        hovertemplate="<b>%{customdata[0]}</b><br>Cosine với tên đang xem %{customdata[1]}<br>PC1 %{x:.3f}  PC2 %{y:.3f}  PC3 %{z:.3f}<extra></extra>"))
+    axis = lambda k: dict(title=dict(text=""), range=[lo[k], hi[k]], showticklabels=False, gridcolor="#33476A",
+                          backgroundcolor="#1F3352", showbackground=True, zeroline=False, showspikes=False)
+    # Xoay tới đâu nhãn dời chỗ tới đó: cứ 1/9 vòng tính lại vị trí một lần để nhãn không đè nhau.
+    PX = 297 / float((hi - lo).prod()) ** (1 / 3)  # số px cho một đơn vị PCA; Plotly chuẩn hóa hộp 3D theo thể tích
+    tags = lambda t: ten_truc + name_tags(C, names, i, label_offsets(seen_from(C, t) * PX, [short(n) for n in names], 520))
+    vong = 2 * np.pi / 90
+    fig.frames = [go.Frame(layout=dict(scene=dict(camera=eye(GOC + k * vong)) | (dict(annotations=tags(GOC + (k + 5) * vong if k < 90 else GOC)) if k % 10 == 0 else {}))) for k in range(1, 91)]
+    fig.update_layout(
+        height=520, margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor=NEN, showlegend=False, font=dict(family="Archivo, sans-serif", color=CHU, size=14),
+        uirevision="3d", separators=",.", hoverlabel=dict(bgcolor="#fff", font=dict(color=MUC, size=14)),
+        # aspectmode data: ba trục cùng tỷ lệ, khoảng cách nhìn thấy đúng bằng khoảng cách PCA.
+        scene=dict(aspectmode="data", bgcolor=NEN, xaxis=axis(0), yaxis=axis(1), zaxis=axis(2), camera=eye(GOC), dragmode="turntable",
+                   annotations=tags(GOC)),
+        updatemenus=[dict(type="buttons", direction="left", x=0, y=1, xanchor="left", yanchor="top", showactive=False, bgcolor="#fff", bordercolor="#fff",
+                          font=dict(color=MUC, size=14), pad=dict(l=0, t=0), buttons=[
+                              dict(label="<b>Xoay một vòng</b>", method="animate", args=[None, dict(frame=dict(duration=60, redraw=True), transition=dict(duration=0), fromcurrent=False, mode="immediate")]),
+                              dict(label="<b>Dừng</b>", method="animate", args=[[None], dict(frame=dict(duration=0, redraw=False), mode="immediate")])])])
+    return fig
+
+
+def draw_2d(names, groups, C, i, net, sims, var):
+    fig = go.Figure()
+    for j, kind in net:
+        color, dash, _ = NET[kind]
+        fig.add_trace(go.Scatter(x=C[[i, j], 0], y=C[[i, j], 1], mode="lines", line=dict(color=color, width=3, dash=dash), hoverinfo="skip"))
+    fig.add_trace(go.Scatter(
+        x=C[:, 0], y=C[:, 1], mode="markers", name="Tên",
+        marker=dict(opacity=1, size=[21 if k == i else 15 for k in range(len(names))], symbol=[SYMBOL[g] for g in groups],
+                    color=[VANG if k == i else MAU[g] for k, g in enumerate(groups)], line=dict(color=MUC, width=2)),
+        customdata=[[escape(n), so(s)] for n, s in zip(names, sims)],
+        hovertemplate="<b>%{customdata[0]}</b><br>Cosine với tên đang xem %{customdata[1]}<br>PC1 %{x:.3f}  PC2 %{y:.3f}<extra></extra>"))
+    lo, hi = C[:, :2].min(axis=0), C[:, :2].max(axis=0)
+    # Khung vẽ khoảng 320 x 466 px. Phạm vi trục lấp vừa khung mà vẫn cùng tỷ lệ, để khoảng cách trên hình không bị méo.
+    khung = np.array([160, 233])
+    px = (khung / ((hi - lo) / 2 + (hi - lo).max() * np.array([.29, .12]))).min()  # số px cho một đơn vị PCA
+    mid, half = (lo + hi) / 2, khung / px
+    axis = lambda k: dict(title=dict(text=f"PC{k+1} ({so(var[k], 2)}%)", font=dict(size=14), standoff=6), gridcolor="#33476A", zeroline=False, dtick=.25, tickformat=".2f", constrain="domain", range=[mid[k] - half[k], mid[k] + half[k]])
+    fig.update_layout(height=520, margin=dict(l=62, r=6, t=6, b=48), paper_bgcolor=NEN, plot_bgcolor=NEN, showlegend=False, separators=",.",
+                      font=dict(family="Archivo, sans-serif", color=CHU, size=13), hoverlabel=dict(bgcolor="#fff", font=dict(color=MUC, size=14)), dragmode="pan", uirevision="2d",
+                      annotations=name_tags(C[:, :2], names, i, label_offsets(C[:, :2] * px, [short(n) for n in names], 310)),
+                      xaxis=axis(0), yaxis=axis(1) | dict(scaleanchor="x", scaleratio=1))
+    return fig
+
+
+@st.cache_data(show_spinner=False)
+def build_taubyte_check_df() -> pd.DataFrame:
     rows = []
-    for r in records:
+    for r in load_reference_records():
         v_loc, _ = embed_text(r["name"])
         cos = cosine_sim(r["embedding"], v_loc)
         max_diff = float(np.max(np.abs(r["embedding"] - v_loc)))
@@ -320,12 +399,13 @@ def build_taubyte_check_df(records: list[dict]) -> pd.DataFrame:
                 "Họ và tên": r["name"],
                 "Nhóm": r["group"],
                 "Cosine (Local vs Taubyte)": round(cos, 6),
-                "Sai lệch lớn nhất (L∞)": f"{max_diff:.2e}",
+                "Sai lệch lớn nhất": max_diff,
             }
         )
     return pd.DataFrame(rows)
 
 
+@st.cache_data(show_spinner=False)
 def build_ni1_benchmark_df() -> pd.DataFrame:
     rows = []
     for case_type, variant, original in NI1_CASES:
@@ -359,7 +439,7 @@ def build_ni1_benchmark_df() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def build_ni2_df() -> pd.DataFrame:
     """Mỗi mô hình xếp tên đúng thứ mấy trong danh sách, và chọn ai là gần nhất."""
     gallery = list(dict.fromkeys([c for _, _, c in NI2_CASES] + NI2_DISTRACTORS
@@ -396,11 +476,12 @@ def build_ni4_junk_df() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def build_ni4_typo_df(members: list[dict]) -> pd.DataFrame:
+@st.cache_data(show_spinner=False)
+def build_ni4_typo_df(_members: list[dict]) -> pd.DataFrame:
     rows = []
     for case_type, typo, correct in NI4_TYPO_CASES:
         v, _ = embed_text(typo)
-        sims = sorted(((cosine_sim(v, m["embedding"]), m["name"]) for m in members), reverse=True)
+        sims = sorted(((cosine_sim(v, m["embedding"]), m["name"]) for m in _members), reverse=True)
         rows.append({
             "Loại lỗi": case_type,
             "Tên gõ sai": typo,
@@ -413,245 +494,240 @@ def build_ni4_typo_df(members: list[dict]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def main():
-    st.set_page_config(
-        page_title="Phần I — Vector Embedding Tên",
-        page_icon="🧭",
-        layout="wide",
-    )
-    st.title("Phần I: Vector Embedding & Trực quan hóa PCA 2D/3D")
-    st.caption(
-        f"Mô hình chạy local (`{ONNX_FILE}`, 384 chiều), chọn ở thanh bên — hỗ trợ chuẩn hóa bỏ dấu & đảo thứ tự (NI-1)."
-    )
+def bar(value, before=None):
+    mark = f'<u style="left:{max(0, before)*100:.1f}%"></u>' if before is not None else ""
+    return f'<i style="width:{max(0, value)*100:.1f}%"></i>{mark}'
 
+
+def strip(values, limit, up, down):
+    """384 số thành ảnh 48 x 8 ô: màu đậm là giá trị lớn, hai màu cho dương và âm."""
+    cells = "".join(f'<rect x="{k % 48}" y="{k // 48}" width="1.02" height="1.02" fill="{up if v >= 0 else down}" fill-opacity="{min(1, abs(v) / limit):.2f}"/>'
+                    for k, v in enumerate(values))
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 8" preserveAspectRatio="none"><rect width="48" height="8" fill="#fff"/>{cells}</svg>'
+    return "data:image/svg+xml," + quote(svg)
+
+
+def matrix_html(names, S, i, best):
+    def cell(r, c):
+        v = S[r, c]
+        t = min(1, max(0, (v - .3) / .7))
+        ramp = [(237, 241, 245), (94, 143, 214), (20, 35, 59)]
+        k, f = (0, t / .6) if t < .6 else (1, (t - .6) / .4)
+        rgb = [round(a + (b - a) * f) for a, b in zip(ramp[k], ramp[k + 1])]
+        mark = ' class="x"' if (r, c) == (i, best) else ""
+        return f'<td{mark} style="background:rgb({rgb[0]},{rgb[1]},{rgb[2]});color:{"#fff" if t > .68 else MUC}">{so(v)}</td>'
+    head = "".join(f"<th>{short(n)}</th>" for n in names)
+    rows = "".join(f'<tr class="{"chon" if r == i else ""}"><th>{short(n)}</th>{"".join(cell(r, c) for c in range(len(names)))}</tr>' for r, n in enumerate(names))
+    return f'<div class="mt"><table><tr><th></th>{head}</tr>{rows}</table></div>'
+
+
+def case_ni1():
+    df = build_ni1_benchmark_df()
+    after, before = (df["Sau bỏ dấu + sắp từ"] >= .9999).sum(), (df["Trước chuẩn hóa"] >= .9999).sum()
+    rows = "".join(f'''<tr><td>{escape(r["Tên nhập vào"])}<small>{r["Loại biến thể"]}, tên gốc {escape(r["Tên gốc"])}</small></td>
+        <td><div class="doan">{bar(r["Sau bỏ dấu + sắp từ"], r["Trước chuẩn hóa"])}</div></td><td>{so(r["Trước chuẩn hóa"])}</td><td>{so(r["Sau bỏ dấu (Đ→D)"])}</td><td>{so(r["Sau bỏ dấu + sắp từ"])}</td></tr>''' for r in df.to_dict("records"))
+    return f'''<b>{after}/{len(df)}</b><p>cách viết khác khớp hoàn toàn với tên gốc sau khi bỏ dấu và sắp lại từ. Trước đó chỉ {before}/{len(df)}.</p>
+        <p>Tên viết tắt vẫn thấp vì mất hẳn chữ, chuẩn hóa không cứu được.</p>''', \
+        f'<tr><th>Tên nhập vào</th><th>Vạch đỏ là trước khi chuẩn hóa</th><th>Trước</th><th>Bỏ dấu</th><th>Bỏ dấu, sắp từ</th></tr>{rows}'
+
+
+def case_ni2():
+    df = build_ni2_df()
+    top = lambda kind, label: f'{(df[df["Loại"] == kind][f"Hạng tên đúng ({label})"] == 1).sum()}/{(df["Loại"] == kind).sum()}'
+    rank = lambda v: f'<span class="ket {"xanh" if v == 1 else "do"}">Hạng {v}</span>'
+    near = lambda text: escape(text).replace(".", ",")
+    rows = "".join(f'''<tr><td>{escape(r["Tên nhập"])}<small>{r["Loại"]}, tên đúng {escape(r["Tên đúng"])}</small></td>
+        <td>{rank(r["Hạng tên đúng (L6)"])}<small>Gần nhất: {near(r["Gần nhất (L6)"])}</small></td><td>{rank(r["Hạng tên đúng (đa ngữ)"])}<small>Gần nhất: {near(r["Gần nhất (đa ngữ)"])}</small></td></tr>''' for r in df.to_dict("records"))
+    return f'''<b>{top("Khác hệ chữ", "đa ngữ")}</b><p>tên khác hệ chữ được mô hình đa ngữ xếp đúng hạng 1. Mô hình tiếng Anh chỉ {top("Khác hệ chữ", "L6")}.</p>
+        <p>Với tên chữ Latin, mô hình tiếng Anh đúng {top("Chữ Latin", "L6")}, đa ngữ {top("Chữ Latin", "đa ngữ")}.</p>''', \
+        f"<tr><th>Tên nhập vào</th><th>all-MiniLM-L6-v2</th><th>Đa ngữ L12-v2</th></tr>{rows}"
+
+
+def case_ni3():
+    """Hình 2D, 3D giữ đúng bao nhiêu hàng xóm, tính trên 7 tên gốc."""
     records = load_reference_records()
-    members = [r for r in records if r["group"] == "Thành viên nhóm"]
+    X = np.vstack([r["embedding"] for r in records])
+    C, var = project(X)
+    keep = {d: fidelity(X, C[:, :d]) for d in (2, 3)}
+    chip = lambda v: f'<span class="ket {"xanh" if v == 3 else "vang" if v == 2 else "do"}">{v}/3</span>'
+    rows = "".join(f'<tr><td>{escape(r["name"])}<small>{r["group"]}</small></td><td>{chip(a)}</td><td>{chip(b)}</td></tr>' for r, a, b in zip(records, keep[2], keep[3]))
+    return f'''<b>{keep[3].sum()}/21</b><p>vị trí hàng xóm còn đúng trên hình 3D, hình 2D còn {keep[2].sum()}/21. Mỗi tên xét 3 hàng xóm gần nhất.</p>
+        <p>3D giữ {so(var.sum(), 2)}% phương sai, 2D giữ {so(var[:2].sum(), 2)}%. Vì vậy app luôn xếp hạng theo cosine 384 chiều, hình chỉ để nhìn.</p>''', \
+        f"<tr><th>7 tên gốc</th><th>Hàng xóm đúng trên 2D</th><th>Hàng xóm đúng trên 3D</th></tr>{rows}"
 
-    with st.sidebar:
-        st.header("Cấu hình")
-        repo = st.radio(
-            "Mô hình embedding (NI-2)",
-            [MODEL_REPO, MULTI_REPO],
-            format_func=lambda x: x.split("/")[1],
-            help="Mô hình đa ngữ đọc được chữ Trung, Nhật, Nga, Ả Rập... Các tab NI-1, NI-4, C02 luôn dùng all-MiniLM-L6-v2.",
-        )
-        use_strip_accents = st.toggle(
-            "Chuẩn hóa bỏ dấu + Đ→D cả 2 phía (NI-1)",
-            value=False,
-            help="Đưa cả tên nhập vào và tên 4 thành viên về chữ thường, không dấu (kể cả Đ→D) và bỏ dấu chấm viết tắt trước khi embed.",
-        )
-        use_sort_tokens = st.toggle(
-            "Chuẩn hóa thứ tự từ (chống đảo họ tên)",
-            value=False,
-            help="Sắp xếp các từ theo bảng chữ cái trước khi embed để 'Hoàng Trần Minh' khớp 'Trần Minh Hoàng'.",
-        )
-        st.divider()
-        sample_choice = st.selectbox(
-            "Chọn nhanh tên mẫu / biến thể NI-1:",
-            [
-                "(Tự nhập)",
-                "Phạm Minh Đức",
-                "Tran Minh Hoang",
-                "Dinh Thanh Tung",
-                "Hoàng Trần Minh",
-                "T. M. Hoàng",
-                "John Smith",
-                "Tanaka Hiroshi",
-                "王伟",
-            ],
-        )
 
-    default_text = "" if sample_choice == "(Tự nhập)" else sample_choice
-    user_name = st.text_input(
-        "Nhập họ và tên cần kiểm tra:",
-        value=default_text or "Tran Minh Hoang",
-        placeholder="VD: Tran Minh Hoang, Hoàng Trần Minh, T. M. Hoàng...",
-    )
+def case_typo():
+    df = build_ni4_typo_df(load_reference_records()[:len(MEMBER_FILES)])
+    ok = (df["Khớp đúng người"] == "Có").sum()
+    low = df.loc[df["Cosine với tên đúng"].idxmin()]
+    rows = "".join(f'''<tr><td>{escape(r["Tên gõ sai"])}<small>{r["Loại lỗi"]}, tên đúng {escape(r["Tên đúng"])}</small></td><td><div class="doan">{bar(r["Cosine với tên đúng"], MIN_MEMBER_COSINE)}</div></td>
+        <td>{so(r["Cosine với tên đúng"])}</td><td>{so(r["Cách biệt với người thứ 2"])}</td><td><span class="ket {"xanh" if r["Khớp đúng người"] == "Có" else "do"}">{"Đúng người" if r["Khớp đúng người"] == "Có" else "Nhầm"}</span></td></tr>''' for r in df.to_dict("records"))
+    return f'''<b>{ok}/{len(df)}</b><p>tên gõ sai vẫn ra đúng người.</p><p>Thấp nhất là "{escape(low["Tên gõ sai"])}" với cosine {so(low["Cosine với tên đúng"])}, vẫn trên ngưỡng nhận người quen {so(MIN_MEMBER_COSINE, 2)}.</p>''', \
+        f"<tr><th>Tên gõ sai</th><th>Vạch đỏ là ngưỡng {so(MIN_MEMBER_COSINE, 2)}</th><th>Cosine</th><th>Hơn người thứ 2</th><th>Kết quả</th></tr>{rows}"
+
+
+def case_junk():
+    df = build_ni4_junk_df()
+    blocked = (df["Kết quả"] == "Chặn").sum()
+    rows = "".join(f'''<tr><td>{escape(r["Đầu vào"])}</td><td><span class="ket {"do" if r["Kết quả"] == "Chặn" else "xanh"}">{"Chặn" if r["Kết quả"] == "Chặn" else "Làm sạch rồi dùng"}</span></td>
+        <td>{escape(r["Thông báo"] if r["Kết quả"] == "Chặn" else "Còn lại: " + r["Tên đưa vào mô hình"])}</td></tr>''' for r in df.to_dict("records"))
+    return f"<b>{blocked}/{len(df)}</b><p>đầu vào rác bị chặn trước khi tới mô hình.</p><p>{len(df) - blocked} đầu vào còn lại có tên thật bên trong, app bỏ phần thừa rồi dùng tiếp.</p>", \
+        f"<tr><th>Đầu vào</th><th>App làm gì</th><th>Vì sao</th></tr>{rows}"
+
+
+def case_taubyte():
+    df = build_taubyte_check_df()
+    cos = df["Cosine (Local vs Taubyte)"]
+    rows = "".join(f'<tr><td>{escape(r["Họ và tên"])}<small>{r["Nhóm"]}</small></td><td>{so(r["Cosine (Local vs Taubyte)"], 6)}</td><td>{so(r["Sai lệch lớn nhất"], 8)}</td></tr>' for r in df.to_dict("records"))
+    return f"<b>{(cos >= .9999).sum()}/{len(df)}</b><p>vector tính trên máy này trùng với vector lấy từ Taubyte.</p><p>Cosine thấp nhất {so(cos.min(), 6)}.</p>", \
+        f"<tr><th>Họ và tên</th><th>Cosine giữa hai vector</th><th>Số lệch nhiều nhất trong 384 số</th></tr>{rows}"
+
+
+TINH_HUONG = {
+    "Bỏ dấu, đảo tên": (case_ni1, list(dict.fromkeys(v for _, v, _ in NI1_CASES))),
+    "Tên nước ngoài": (case_ni2, [q for _, q, _ in NI2_CASES]),
+    "Hình có nói đúng không": (case_ni3, []),
+    "Gõ sai": (case_typo, [t for _, t, _ in NI4_TYPO_CASES]),
+    "Nhập rác": (case_junk, ["123456", "Hoàng123", "Trần Minh Hoàng 😀"]),
+    "So với Taubyte": (case_taubyte, []),
+}
+
+
+def use_sample(key):
+    """Bấm một tên mẫu: đưa vào ô nhập và xem ngay trên bản đồ."""
+    picked, st.session_state[key] = st.session_state[key], None
+    if picked:
+        st.session_state.ten = picked
+        st.session_state.chon = MOI
+        st.session_state.cuon = key == "mau_tinh_huong"
+
+
+def main():
+    st.set_page_config(page_title="Vector embedding tên người", page_icon=":material/scatter_plot:", layout="wide")
+    st.html(HERE / "app.css")
+    state = st.session_state
+    state.setdefault("ten", "Phạm Minh Đức")
+    state.setdefault("chon", MOI)
+
+    with st.container(key="dau"):
+        st.html('<h1 class="ten">Tên người thành vector</h1><p class="nho">Mỗi tên thành 384 con số, tên càng giống nhau thì vector càng cùng hướng. Mô hình chạy ngay trên máy này</p>')
+
+    left, right = st.columns([1, 2.7])
+    with left:
+        with st.container(key="nhap"):
+            typed = st.text_input("Nhập một tên bất kỳ", key="ten", on_change=lambda: state.update(chon=MOI))
+            st.pills("Thử nhanh", ["Tran Minh Hoang", "Dinh Thanh Tung", "T. M. Hoàng", "Phạm Minh Đức", "王伟"], key="mau", on_change=use_sample, args=("mau",))
+            repo = st.segmented_control("Mô hình", [MODEL_REPO, MULTI_REPO], format_func={MODEL_REPO: "Tiếng Anh, L6", MULTI_REPO: "Đa ngữ, L12"}.get, default=MODEL_REPO, required=True, key="mo_hinh",
+                                        help="all-MiniLM-L6-v2 là mô hình của Taubyte. paraphrase-multilingual-MiniLM-L12-v2 đọc được chữ Trung, Nhật, Nga, Ả Rập.")
+            strip_accents = st.toggle("Bỏ dấu, đổi Đ thành D", key="bo_dau", help="Áp dụng cho cả tên nhập vào và 7 tên gốc.")
+            sort_tokens = st.toggle("Sắp lại thứ tự từ", key="sap_tu", help="Để \"Hoàng Trần Minh\" khớp với \"Trần Minh Hoàng\".")
+            problem, notes, name = "", [], ""
+            try:
+                name, notes = validate_name(typed)
+            except ValueError as exc:
+                problem = str(exc)
+            for note in notes:
+                st.html(f'<div class="ket xam">{escape(note)}</div>')
+
+    use_norm = strip_accents or sort_tokens
+    prepare = lambda text: normalize_name(text, strip_accents, sort_tokens) if use_norm else text
+    records = load_reference_records()
+    names, groups = [r["name"] for r in records], [r["group"] for r in records]
+    raw = np.vstack([r["embedding"] for r in records])
+    X, vec, raw_vec, unknown, ms = raw, None, None, 0, 0.0
     try:
-        user_name, ni4_notes = validate_name(user_name)
-    except ValueError as exc:
-        st.error(f"Không embed: {exc}")
-        user_name, ni4_notes = "", []
-    for note in ni4_notes:
-        st.warning(note)
+        # Vector lưu sẵn là của all-MiniLM-L6-v2; đổi mô hình thì embed lại, không trộn hai không gian vector.
+        if repo != MODEL_REPO:
+            raw = np.vstack([embed_text(n, repo)[0] for n in names])
+        X = np.vstack([embed_text(prepare(n), repo)[0] for n in names]) if use_norm else raw
+        if name:
+            raw_vec, _ = embed_text(name, repo)
+            vec, ms = embed_text(prepare(name), repo)
+            unknown = unknown_tokens(prepare(name), repo)
+    except Exception as exc:  # chưa tải được mô hình: vẫn xem được 7 tên đã có vector
+        problem = f"Chưa tải được mô hình nên chỉ xem được 7 tên có sẵn. Kiểm tra mạng rồi mở lại app. ({type(exc).__name__})"
+        X, vec = np.vstack([r["embedding"] for r in records]), None
 
-    tab_main, tab_ni1, tab_ni2, tab_ni4, tab_verify = st.tabs(
-        [
-            "🔍 Thử nghiệm tên mới & PCA 2D/3D",
-            "🧪 NI-1: Bỏ dấu, đảo tên, viết tắt",
-            "🧪 NI-2: Tên nước ngoài, 2 mô hình",
-            "🧪 NI-4: Nhập rác, gõ sai",
-            "✅ Đối chiếu Local vs Taubyte (C02)",
-        ]
-    )
+    C, var = project(X, vec)
+    if vec is not None:
+        X, names, groups = np.vstack([X, vec]), names + [name], groups + [NHOM_MOI]
+    S = cosine_matrix(X)
+    member = range(len(MEMBER_FILES))
 
-    with tab_main:
-        if user_name:
-            # Vector lưu sẵn là của all-MiniLM-L6-v2; đổi mô hình thì phải embed lại, không trộn hai không gian vector.
-            if repo != MODEL_REPO:
-                records = [{**r, "embedding": embed_text(r["name"], repo)[0]} for r in records]
-            active_members = [r for r in records if r["group"] == "Thành viên nhóm"]
-            use_norm = use_strip_accents or use_sort_tokens
-            norm_input = normalize_name(
-                user_name,
-                strip_accents=use_strip_accents,
-                sort_tokens=use_sort_tokens,
-            )
-            raw_vec, raw_ms = embed_text(user_name, repo)
-            active_vec, active_ms = (embed_text(norm_input, repo) if use_norm else (raw_vec, raw_ms))
-
-            if use_norm:
-                st.info(
-                    f"Đang bật chuẩn hóa cả 2 phía: `{user_name}` → `{norm_input}`"
-                )
-
-            sim_rows = []
-            for r in active_members:
-                cos_before = cosine_sim(raw_vec, r["embedding"])
-                if use_norm:
-                    m_norm = normalize_name(
-                        r["name"],
-                        strip_accents=use_strip_accents,
-                        sort_tokens=use_sort_tokens,
-                    )
-                    m_vec, _ = embed_text(m_norm, repo)
-                    cos_after = cosine_sim(active_vec, m_vec)
-                    sim_rows.append(
-                        {
-                            "Thành viên": r["name"],
-                            "Tên sau chuẩn hóa": m_norm,
-                            "Cosine trước chuẩn hóa": round(cos_before, 4),
-                            "Cosine sau chuẩn hóa": round(cos_after, 4),
-                            "Δ thay đổi": round(cos_after - cos_before, 4),
-                        }
-                    )
-                else:
-                    sim_rows.append(
-                        {
-                            "Thành viên": r["name"],
-                            "Cosine Similarity": round(cos_before, 4),
-                        }
-                    )
-
-            sort_col = "Cosine sau chuẩn hóa" if use_norm else "Cosine Similarity"
-            sim_rows.sort(key=lambda x: x[sort_col], reverse=True)
-            best = sim_rows[0]
-
-            c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Tên đang kiểm tra", user_name)
-            c2.metric("Thành viên gần nhất", best["Thành viên"])
-            c3.metric("Cosine cao nhất", f"{best[sort_col]:.4f}")
-            c4.metric("Thời gian embed local", f"{active_ms:.1f} ms")
-            n_unk = unknown_tokens(norm_input if use_norm else user_name, repo)
-            if n_unk:
-                st.warning(
-                    f"Mô hình không biết {n_unk} ký tự/từ trong tên này (thành [UNK]), kết quả không đáng tin. "
-                    "Hãy chọn mô hình đa ngữ ở thanh bên."
-                )
-            if repo != MODEL_REPO:
-                st.info(
-                    "Mô hình đa ngữ chưa có ngưỡng nhận người lạ: Đặng Quốc Khánh (người lạ) đạt 0,89, "
-                    "cao hơn cả một số tên thành viên gõ sai (0,75). Chỉ dùng để xếp hạng."
-                )
-            elif best[sort_col] < MIN_MEMBER_COSINE:
-                st.warning(
-                    f"Không đủ giống ai trong nhóm: cosine cao nhất {best[sort_col]:.4f} < {MIN_MEMBER_COSINE}. "
-                    "Có thể là người lạ, tên viết tắt hoặc không phải tên người."
-                )
-
-            st.subheader("Độ tương đồng Cosine với 4 thành viên nhóm")
-            st.dataframe(pd.DataFrame(sim_rows), use_container_width=True, hide_index=True)
-
-            pca_records = records
-            if use_norm:
-                pca_records = [
-                    {
-                        **r,
-                        "embedding": embed_text(
-                            normalize_name(
-                                r["name"],
-                                strip_accents=use_strip_accents,
-                                sort_tokens=use_sort_tokens,
-                            ),
-                            repo,
-                        )[0],
-                    }
-                    for r in records
-                ]
-
-            fig_2d, fig_3d, var_ratio, overlap = build_pca_plots(pca_records, user_name, active_vec)
-            st.subheader("Hình chiếu giữ được bao nhiêu thông tin?")
-            for dim, col in zip((2,3), st.columns(2)):
-                counts = overlap[dim]
-                col.metric(f"PCA {dim}D · Phương sai giữ lại", f"{var_ratio[:dim].sum():.2f}%")
-                col.write(f"Trùng top 3 trung bình: {counts.mean()/3:.1%} · Tên vừa nhập: {counts[-1]}/3")
-                if counts[-1] < 2 or counts.mean() < 2:
-                    col.warning("Độ trùng thấp (dưới 2/3). Hãy đối chiếu thứ hạng cosine trước khi kết luận.")
-            st.caption("So sánh 3 tên gần nhất theo cosine 384 chiều và khoảng cách Euclid trên hình, bỏ chính điểm đang xét. PCA khớp trên 7 tên gốc, độ trùng tính cả tên vừa nhập.")
-            with st.expander("Số hàng xóm trùng theo từng tên"):
-                st.dataframe(pd.DataFrame({"Tên":[r["name"] for r in pca_records]+[user_name],
-                                           "2D (trên 3)":overlap[2],"3D (trên 3)":overlap[3]}))
-            col_l, col_r = st.columns(2)
-            with col_l:
-                st.plotly_chart(fig_2d, use_container_width=True)
-            with col_r:
-                st.plotly_chart(fig_3d, use_container_width=True)
-            st.caption(
-                f"Phương sai PCA giải thích (fit trên 7 tên gốc): "
-                f"PC1 = {var_ratio[0]:.2f}%, PC2 = {var_ratio[1]:.2f}% (2D = {var_ratio[:2].sum():.2f}%), "
-                f"PC3 = {var_ratio[2]:.2f}% (3D = {var_ratio[:3].sum():.2f}%)."
-            )
+    with left.container(key="ketqua", height="stretch"):
+        if vec is None:
+            st.html(f'<div class="trong"><b>Chưa so được tên này</b>{escape(problem)}</div>')
         else:
-            st.info("Nhập một họ tên hợp lệ để tạo vector embedding.")
+            sims = S[-1, :len(MEMBER_FILES)]
+            before = [cosine_sim(raw_vec, raw[k]) for k in member] if use_norm else [None] * len(member)
+            order = sorted(member, key=lambda k: -sims[k])
+            best = order[0]
+            if unknown:
+                tone, text = "do", f"Mô hình không đọc được {unknown} chữ trong tên này, kết quả không đáng tin. Hãy đổi sang mô hình đa ngữ."
+            elif repo != MODEL_REPO:
+                tone, text = "xam", "Mô hình đa ngữ chưa có ngưỡng nhận người lạ, chỉ dùng để xếp hạng."
+            elif sims[best] < MIN_MEMBER_COSINE:
+                tone, text = "vang", f"Không đủ giống ai trong nhóm, dưới ngưỡng {so(MIN_MEMBER_COSINE, 2)}"
+            else:
+                tone, text = "xanh", f"Đủ giống, trên ngưỡng {so(MIN_MEMBER_COSINE, 2)}"
+            rows = "".join(f'<div class="h {"nhat" if k == best else ""}"><span>{escape(names[k])}</span><span>{so(sims[k])}</span><div class="r">{bar(sims[k], before[k])}</div></div>' for k in order)
+            extra = f'<p class="nho" style="margin-top:8px">So sánh dạng "{escape(prepare(name))}". Vạch đỏ là cosine trước khi chuẩn hóa.</p>' if use_norm else ""
+            st.html(f'''<p class="kq">Trong nhóm, giống nhất với</p><p class="ai">{escape(names[best])}</p><p class="to">{so(sims[best])}</p>
+                <span class="ket {tone}">{text}</span><div class="cos">{rows}</div>{extra}<p class="nho" style="margin-top:8px">Cosine tính trong {so(ms, 1)} mili giây</p>''')
 
-    with tab_ni1:
-        st.subheader("Bảng so sánh Cosine trước và sau chuẩn hóa (Tình huống NI-1)")
-        st.caption(
-            "Kiểm thử 3 nhóm biến thể thường gặp khi nhập liệu tài chính/KYC: bỏ dấu (gồm chữ Đ), đảo thứ tự họ tên và viết tắt."
-        )
-        ni1_df = build_ni1_benchmark_df()
-        st.dataframe(ni1_df, use_container_width=True, hide_index=True)
-        st.markdown(
-            "**Nhận xét ngắn:**\n"
-            "1. Với tên **bỏ dấu không chứa chữ Đ** (`Tran Minh Hoang`, `Nguyen Tien Binh`), `all-MiniLM-L6-v2` đã tự bỏ dấu thanh trong tokenizer nên cosine trước và sau chuẩn hóa đều đạt `1,0000`.\n"
-            "2. Với tên **chứa chữ Đ** (`Dinh Thanh Tung`, `Nguyen Duc Huy Hoang`), tokenizer không tự chuyển `Đ → D` khiến cosine ban đầu tụt xuống `0,82–0,89`; sau khi chuẩn hóa `Đ → D` cả hai phía, cosine phục hồi lên **`1,0000`** (`+0,11` đến `+0,18`).\n"
-            "3. Với tên **đảo thứ tự họ tên** (`Hoàng Trần Minh`, `Bình Nguyễn Tiến`), cosine gốc đạt `0,96–0,97`; khi bật thêm sắp xếp từ (`sort_tokens`), hai chuỗi trở nên đồng nhất và đạt **`1,0000`**.\n"
-            "4. Với tên **viết tắt** (`T. M. Hoàng`, `N. T. Bình`), việc bỏ dấu chấm giúp tăng nhẹ cosine (`0,621 → 0,656` và `0,523 → 0,532`), nhưng điểm vẫn chỉ ở mức trung bình (`0,50–0,68`) do mất thông tin âm tiết họ/đệm — trong thực tế KYC cần kết hợp so khớp quy tắc chữ cái đầu thay vì chỉ dùng cosine embedding."
-        )
+    keys = ([MOI] if vec is not None else []) + [r["name"] for r in records]
+    if state.chon not in keys:
+        state.chon = keys[0]
+    with right.container(key="khonggian", height="stretch"):
+        chosen = st.pills("Đang xem hàng xóm của", keys, format_func=lambda n: short(name) + " (vừa nhập)" if n == MOI else short(n), key="chon", required=True)
+        i = len(names) - 1 if chosen == MOI else names.index(chosen)
+        true3 = nearest3(1 - S)
+        shown = {d: map_neighbours(C[:, :d]) for d in (2, 3)}
+        near = "".join(f"<span>{escape(names[j])} <b>{so(S[i, j])}</b></span>" for j in true3[i])
+        st.html(f'<div class="kg"><h2>{escape(names[i])}</h2><div><div class="gan">{near}</div></div></div>')
+        big, small = st.columns([1.3, 1])
+        for d, col in ((3, big), (2, small)):
+            hit = len(set(true3[i]) & set(shown[d][i]))
+            total = sum(len(set(a) & set(b)) for a, b in zip(true3, shown[d]))
+            with col.container(key=f"khoi{d}", height="stretch"):
+                net = links(i, true3, shown[d])
+                if d == 3:
+                    st.plotly_chart(draw_3d(names, groups, C, i, net, S[i], var), width="stretch", key="pca3d", theme=None, config=dict(displayModeBar=False, scrollZoom=False))
+                else:
+                    st.plotly_chart(draw_2d(names, groups, C, i, net, S[i], var), width="stretch", key="pca2d", theme=None, config=dict(displayModeBar=False, scrollZoom=False))
+                low = '<p class="canh">Hình giữ dưới 2/3 hàng xóm, hãy xem theo cosine</p>' if hit < 2 or total < 2 * len(names) else ""
+                st.html(f'''<div class="giu"><b>{d}D</b><div><div class="r"><i style="width:{var[:d].sum():.1f}%"></i></div>Giữ <strong>{so(var[:d].sum(), 2)}%</strong> phương sai.
+                    Đúng <strong>{hit}/3</strong> hàng xóm của {escape(short(names[i]))}, <strong>{total}/{3*len(names)}</strong> của mọi tên{low}</div></div>''')
+        st.html(f'''<div class="chu-giai"><span><i style="background:{MAU[NHOM_TV]}"></i>Thành viên</span><span><i class="v" style="background:{MAU[NHOM_NN]}"></i>Tên ngẫu nhiên</span><span><i style="background:#fff"></i>Tên vừa nhập</span><span><i style="background:{VANG}"></i>Đang xem</span>
+            <span><i class="n" style="border-color:{LEN}"></i>Gần thật, hình vẽ đúng</span><span><i class="n d" style="border-color:{VANG}"></i>Gần thật nhưng hình đẩy ra xa</span><span><i class="n d" style="border-color:{XUONG}"></i>Hình vẽ gần nhưng thật ra không</span></div>''')
 
-    with tab_ni2:
-        st.subheader("Mô hình nào tìm đúng tên nước ngoài hơn")
-        ni2_df = build_ni2_df()
-        st.caption(
-            "Mỗi tên nhập có 1 tên đúng (cùng tên, cách viết khác) nằm trong danh sách gồm tên đúng, "
-            "tên gây nhiễu và 7 tên của nhóm. Hạng 1 = mô hình chọn đúng."
-        )
-        cols = st.columns(4)
-        for i, kind in enumerate(["Khác hệ chữ", "Chữ Latin"]):
-            part = ni2_df[ni2_df["Loại"] == kind]
-            for j, label in enumerate(["L6", "đa ngữ"]):
-                cols[2 * i + j].metric(f"{kind} — {label}", f"{(part[f'Hạng tên đúng ({label})'] == 1).sum()}/{len(part)}")
-        st.dataframe(ni2_df, use_container_width=True, hide_index=True)
+    j = int(true3[i][0])
+    left, right = st.columns([1.55, 1])
+    with left.container(key="matran", height="stretch"):
+        st.html(f'<h2 class="o-ten">Ma trận cosine</h2><p class="nho">Tính trên đủ 384 chiều, càng đậm càng giống. Ô viền vàng là người gần {escape(short(names[i]))} nhất</p>{matrix_html(names, S, i, j)}')
+    with right.container(key="vector", height="stretch"):
+        a, b = X[i] / np.linalg.norm(X[i]), X[j] / np.linalg.norm(X[j])
+        limit = np.percentile(np.abs(np.concatenate([a, b])), 97)
+        st.html(f'''<h2 class="o-ten">384 con số trông thế nào</h2><p class="nho">Mỗi ô là một chiều: xanh là số dương, cam là số âm, đậm là lớn</p>
+            <div class="vec" style="margin-top:12px"><p>{escape(names[i])}<img alt="Vector của {escape(names[i], quote=True)}" src="{strip(a, limit, "#1F5FBF", "#C8641B")}"></p>
+            <p>{escape(names[j])}<img alt="Vector của {escape(names[j], quote=True)}" src="{strip(b, limit, "#1F5FBF", "#C8641B")}"></p>
+            <p>Nhân từng cặp ô: xanh lá là cùng dấu, đỏ là trái dấu<img alt="Tích từng cặp" src="{strip(a * b, np.percentile(np.abs(a * b), 97), "#08795A", "#C22F36")}"></p>
+            <div class="tong"><b>{so(float((a * b).sum()))}</b>Cộng 384 tích lại ra đúng cosine giữa {escape(short(names[i]))} và {escape(short(names[j]))}: {so(float((a * b)[a * b > 0].sum()))} cùng dấu trừ {so(-float((a * b)[a * b < 0].sum()))} trái dấu.</div></div>''')
 
-    with tab_ni4:
-        st.subheader("Đầu vào không hợp lệ: app chặn hay làm sạch")
-        st.dataframe(build_ni4_junk_df(), use_container_width=True, hide_index=True)
-        st.subheader("Gõ sai 1 chữ: mô hình còn nhận ra đúng người không")
-        st.caption("Cách biệt = cosine với người gần nhất trừ người thứ 2; càng nhỏ càng dễ nhận nhầm.")
-        st.dataframe(build_ni4_typo_df(members), use_container_width=True, hide_index=True)
-
-    with tab_verify:
-        st.subheader("Đối chiếu vector chạy local (ONNX) với vector lấy từ Taubyte")
-        check_df = build_taubyte_check_df(records)
-        member_cos = check_df[check_df["Nhóm"] == "Thành viên nhóm"]["Cosine (Local vs Taubyte)"]
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Cosine TB (4 thành viên)", f"{member_cos.mean():.6f}")
-        m2.metric("Cosine thấp nhất (4 TV)", f"{member_cos.min():.6f}")
-        m3.metric(
-            "Số tên khớp 1,0000 (7 tên)",
-            f"{(check_df['Cosine (Local vs Taubyte)'] >= 0.9999).sum()} / 7",
-        )
-        st.dataframe(check_df, use_container_width=True, hide_index=True)
+    with st.container(key="tinhhuong"):
+        st.html('<h2 class="o-ten">Nếu người dùng nhập không như mong đợi?</h2>')
+        case = st.segmented_control("Tình huống", list(TINH_HUONG), default="Bỏ dấu, đảo tên", required=True, key="tinh_huong", label_visibility="collapsed")
+        build, samples = TINH_HUONG[case]
+        try:
+            with st.spinner("Đang tính bằng mô hình thật"):
+                big, table = build()
+            st.html(f'<div class="th"><div class="lon">{big}</div><div class="bang"><table>{table}</table></div></div>')
+        except Exception as exc:
+            st.html(f'<div class="trong"><b>Chưa tính được phần này</b>Cần tải mô hình ở lần chạy đầu. Kiểm tra mạng rồi mở lại app. ({type(exc).__name__})</div>')
+        if samples:
+            st.pills("Đưa một tên lên bản đồ", samples, key="mau_tinh_huong", on_change=use_sample, args=("mau_tinh_huong",))
+    if state.pop("cuon", False):
+        st.html(f"<script>/*{escape(typed[:30])}*/document.querySelector('[data-testid=stMain]').scrollTo({{top:0,behavior:'smooth'}})</script>", unsafe_allow_javascript=True)
 
 
 if __name__ == "__main__":

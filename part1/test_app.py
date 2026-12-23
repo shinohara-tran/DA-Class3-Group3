@@ -2,6 +2,8 @@
 import sys
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -33,8 +35,8 @@ def test_junk_table_covers_every_case():
 
 def test_strangers_fall_below_member_threshold():
     records = app.load_reference_records()
-    members = [r for r in records if r["group"] == "Thành viên nhóm"]
-    strangers = [r for r in records if r["group"] != "Thành viên nhóm"]
+    members = [r for r in records if r["group"] == app.NHOM_TV]
+    strangers = [r for r in records if r["group"] != app.NHOM_TV]
     assert len(members) == 4 and len(strangers) == 3
     for s in strangers:
         assert max(app.cosine_sim(s["embedding"], m["embedding"]) for m in members) < app.MIN_MEMBER_COSINE
@@ -59,15 +61,44 @@ def test_ni2_multilingual_better_across_scripts():
 def test_app_runs_with_each_model(multilingual):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(app.__file__, default_timeout=120).run()
-    at.text_input[0].set_value("王伟")
+    at.text_input(key="ten").set_value("王伟")
     if multilingual:
-        at.radio[0].set_value(app.MULTI_REPO)
-    at.toggle[0].set_value(True).run()
+        at.button_group(key="mo_hinh").set_value(app.MULTI_REPO)
+    at.toggle(key="bo_dau").set_value(True).run()
     assert not at.exception
-    assert any("[UNK]" in w.value for w in at.warning) != multilingual
+    page = " ".join(e.proto.body for e in at.get("html"))
+    assert ("không đọc được" in page) != multilingual
 
 
 def test_local_khop_taubyte():
     """C02: cả 7 tên phải khớp vector lấy từ taubyte (cosine >= 0,999)."""
     for r in app.load_reference_records():
         assert app.cosine_sim(r["embedding"], app.embed_text(r["name"])[0]) >= 0.999, r["name"]
+
+
+def _reference():
+    recs = app.load_reference_records()
+    return [r["name"] for r in recs], np.vstack([r["embedding"] for r in recs])
+
+
+def test_map_numbers_match_report():
+    """Số trên trang phải trùng bảng trong báo cáo."""
+    names, X = _reference()
+    table = pd.read_csv(Path(__file__).parents[1] / "report" / "bang_1_1_cosine_matrix.csv", index_col=0)
+    assert list(table.index) == names
+    assert np.allclose(app.cosine_matrix(X), table.to_numpy(float), atol=6e-5)
+    _, var = app.project(X)
+    assert [round(float(v), 2) for v in var] == [26.60, 21.65, 17.03]
+
+
+def test_labels_stay_in_frame_and_apart():
+    names, X = _reference()
+    P = app.project(X)[0][:, :2] * 200
+    texts = [app.short(n) for n in names]
+    off = app.label_offsets(P, texts, 310)
+    at = P + np.array([(dx, -dy) for dx, dy in off])
+    mid = (P[:, 0].min() + P[:, 0].max()) / 2
+    for i, a in enumerate(at):
+        assert abs(a[0] - mid) + 4.6 * len(texts[i]) <= 155
+        for j in range(i):
+            assert abs(a[1] - at[j][1]) >= 22 or abs(a[0] - at[j][0]) >= 4.6 * (len(texts[i]) + len(texts[j]))
