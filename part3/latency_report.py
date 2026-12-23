@@ -4,6 +4,7 @@
 """
 import argparse
 import csv
+from collections import Counter
 import math
 import os
 from pathlib import Path
@@ -14,14 +15,26 @@ from measure_latency import parse, read_all  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / 'report' / 'bang_3_8_niii2_do_tre.csv'
 
+
+def lost(trades, bars):
+    """Số lệnh Flink bỏ vì đến trễ: lệnh trong crypto.trades trừ lệnh đếm được trong nến 1s, theo (coin, giây)."""
+    end = max((parse(t['timestamp']) for t in trades), default=0) - 4  # vài giây cuối: nến chưa kịp chốt, không phải bị bỏ
+    sent = Counter((t['symbol'], int(parse(t['timestamp']))) for t in trades
+                   if t['event_type'] == 'trade' and parse(t['timestamp']) < end)
+    counted = {(b['symbol'], int(parse(b['window_start']))): b['trade_count'] for b in bars if b['window'] == '1s'}
+    return sum(sent.values()), {k: n - counted.get(k, 0) for k, n in sent.items() if n > counted.get(k, 0)}
+
+
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--label', required=True)
     p.add_argument('--since', required=True, help='UTC ISO 8601: chỉ lấy nến có cửa sổ bắt đầu từ lúc này')
     p.add_argument('--threshold', type=float, default=5)
     args = p.parse_args()
-    since, seen = parse(args.since), {}
-    for arrived, bar in read_all(os.getenv('REDPANDA_BOOTSTRAP_SERVERS', 'localhost:19092'), 'crypto.ohlcv', since):
+    since, seen, broker = parse(args.since), {}, os.getenv('REDPANDA_BOOTSTRAP_SERVERS', 'localhost:19092')
+    trades = read_all(broker, 'crypto.trades', since)  # đọc trước nến: lệnh nào ở đây cũng đã đủ giờ ra nến
+    bars = read_all(broker, 'crypto.ohlcv', since)
+    for arrived, bar in bars:
         if parse(bar['window_start']) >= since:
             seen.setdefault((bar['symbol'], bar['window'], bar['window_start']), arrived - parse(bar['window_end']))
     rows = []
@@ -41,3 +54,5 @@ if __name__ == '__main__':
             w.writeheader()
         w.writerows(rows)
     print(*rows, sep='\n')
+    total, missing = lost([t for _, t in trades], [b for _, b in bars])
+    print(f'Flink bỏ {sum(missing.values())}/{total} lệnh', missing or '')

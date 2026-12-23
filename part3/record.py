@@ -213,6 +213,9 @@ def run_live_recorder(
                     log.warning("Bo qua ban tin khong phai JSON hop le")
                     continue
 
+                if obj.get("event_type") == "heartbeat":  # nhip thoi gian, khong phai du lieu thi truong
+                    continue
+
                 f.write(json.dumps(obj, ensure_ascii=False) + "\n")
                 total += 1
                 counts[obj.get("event_type", "unknown")] += 1
