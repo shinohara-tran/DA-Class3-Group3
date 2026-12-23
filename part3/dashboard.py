@@ -183,7 +183,7 @@ def chart(symbol,window,rows,news,alerts,layers):
                 vy.append(None)
             vx.append(at)
             vy.append(value)
-        fig.add_trace(go.Scatter(x=vx,y=vy,connectgaps=False,mode='lines+markers',marker_size=4,line=dict(color=VWAP,width=2),
+        fig.add_trace(go.Scatter(x=vx,y=vy,connectgaps=False,mode='lines',line=dict(color=VWAP,width=2),
             name='VWAP',hoverinfo='skip'),row=1,col=1)
     if volume:
         fig.add_trace(go.Bar(x=x,width=WINDOWS[window]*800,y=frame.volume,marker_color=colors,opacity=.7,name='Khối lượng',
