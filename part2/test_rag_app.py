@@ -1,4 +1,4 @@
-"""U03: chay ca trang hoi dap voi rag.ask gia, khong can Qdrant hay Ollama. pytest -q part2/test_app.py"""
+"""U03: chay ca trang hoi dap voi rag.ask gia, khong can Qdrant hay Ollama. pytest -q part2/test_rag_app.py"""
 from pathlib import Path
 import sys
 import threading
