@@ -193,6 +193,7 @@ def test_figure_check():
     assert question == "What was the exact figure reported for Apple's net revenue for fiscal year 2023? Include the unit, e.g. $1,234 million."
     assert ' khớp' in rag.compare_figure('It was $383,285 million.', asked) and 'KHÔNG' not in rag.compare_figure('It was $383,285 million.', asked)
     assert 'KHÔNG khớp' in rag.compare_figure('It was $394,328 million.', asked)
+    assert '383,3 tỷ' in rag.compare_figure('It was $383,285 million.', asked) and '383,285 tỷ' in rag.compare_figure('It was $383,285 million.', asked)
     assert rag.compare_figure('It was 383,285.', asked) == ''  # thiếu đơn vị: không kết luận
     assert rag.figure_check('What drove the $5 billion increase?') is None
     assert rag.figure_check('Does VinFast disclose going concern doubt?') is None

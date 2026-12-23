@@ -172,8 +172,9 @@ def compare_figure(answer, asked):
     number, unit = _amount(asked)
     actual = found.pop() / SCALE[unit]
     same = round(actual, len(number.partition('.')[2])) == float(number)
-    return (f"Số trong câu hỏi ({number} {VN_UNITS[unit]}) {'khớp' if same else 'KHÔNG khớp'} "
-            f"số đọc được từ báo cáo ({actual:,.3f} {VN_UNITS[unit]}).")
+    vn = lambda text: text.translate(str.maketrans(',.', '.,'))  # "383.285 tỷ" dễ bị đọc thành 383 nghìn tỷ
+    return (f"Số trong câu hỏi ({vn(number)} {VN_UNITS[unit]}) {'khớp' if same else 'KHÔNG khớp'} "
+            f"số đọc được từ báo cáo ({vn(f'{actual:,.3f}')} {VN_UNITS[unit]}).")
 
 def needs_translation(question):
     # Mô hình nhúng (BGE, SPLADE) chỉ học tiếng Anh: chữ có dấu/ngoài ASCII là câu cần dịch.
