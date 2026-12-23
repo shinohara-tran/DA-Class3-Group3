@@ -93,3 +93,21 @@ def test_news_button_keeps_window_and_sparse_coin_has_thin_candles(monkeypatch):
     at.button(key="chon_DOGE").click().run()
     x = json.loads(at.get("plotly_chart")[0].proto.spec)["data"][0]["x"]
     assert not at.exception and datetime.fromisoformat(x[-1]) - datetime.fromisoformat(x[-2]) == timedelta(minutes=15)
+
+
+def test_choices_survive_when_bars_disappear(monkeypatch):
+    """Mat nen roi co lai: Streamlit xoa gia tri cac nut bi an, dashboard phai giu lua chon va khong loi."""
+    monkeypatch.setattr(dd, "LiveBars", FakeLive)
+    at = AppTest.from_file(str(HERE / "dashboard.py"), default_timeout=60).run()
+    at.session_state["window"], at.session_state["lop"] = "1m", ["VWAP"]
+    at.run()
+    real = dd.BarStore.snapshot
+    monkeypatch.setattr(dd.BarStore, "snapshot", lambda self, symbol, window: ([], 0, 0))
+    at.run()
+    assert not at.exception and not at.get("plotly_chart")
+    for key in ("window", "xem", "lop"):  # dung tinh huong nguoi dung gap: gia tri mat hoac thanh None
+        at.session_state[key] = None
+    monkeypatch.setattr(dd.BarStore, "snapshot", real)
+    at.run()
+    assert not at.exception and at.get("plotly_chart")
+    assert at.session_state["window"] == "1m" and list(at.session_state["lop"]) == ["VWAP"]

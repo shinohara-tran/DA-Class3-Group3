@@ -59,10 +59,8 @@ st.set_page_config(page_title='Theo dõi giá crypto',page_icon=':material/candl
 st.html(HERE/'dashboard.css')
 state=st.session_state
 state.setdefault('symbol',SYMBOLS[0])
-state.setdefault('window','15m')
 state.setdefault('view',0)
 state.setdefault('focus',None)
-state.setdefault('xem',XEM_MAC_DINH[state.window])
 state.setdefault('mo_luc',datetime.now(timezone.utc))
 
 @st.cache_resource
@@ -101,11 +99,21 @@ def nen(symbol,window):
             'trade_count':sum(r['trade_count'] for r in rows),'processed_at':rows[-1]['processed_at'],'den':rows[-1]['window_end']})
     return merged
 
+MAC_DINH={'window':'15m','xem':'Tất cả','lop':list(LOP),'limit':5,'loc_tin':'all','xep':'Mới nhất'}
+
+def giu_lua_chon():
+    """Streamlit xoá giá trị của nút không được vẽ (lúc chưa có nến), nên giữ một bản riêng để trả lại."""
+    for key,value in MAC_DINH.items():
+        if state.get(key) is None: state[key]=state.get('giu_'+key,value)
+        state['giu_'+key]=state[key]
+
 def ve_moi_nhat():
+    giu_lua_chon()
     state.focus=None
     state.view+=1
 
 def doi_khung():
+    giu_lua_chon()
     state.xem=XEM_MAC_DINH[state.window]
     ve_moi_nhat()
 
@@ -118,6 +126,7 @@ def co_nen(rows,at):
 
 def xem_tai(at,note):
     """Đưa biểu đồ tới một tin hoặc một cảnh báo, cuộn trang lên biểu đồ."""
+    giu_lua_chon()
     if not co_nen(nen(state.symbol,state.window),at): state.window='15m'  # khung 1 giây chỉ giữ 300 nến
     state.focus=(at,note)
     state.view+=1
@@ -203,7 +212,7 @@ def latency_panel(window):
         st.html(f'''<div class="tre"><b class="{'up' if ok else 'down'}">{so(late['p95'])}</b><span class="nho">giây, 95% số nến đến nhanh hơn mức này</span></div>
           <div class="cot" role="img" aria-label="Độ trễ của {late['n']} nến, từ nhanh đến chậm">{bars}<u style="bottom:{limit/top*100:.1f}%"></u></div>
           <p class="nho">{late['n']} nến {KHUNG[window]} gần nhất của 5 coin, từ nhanh đến chậm. Trung vị {so(late['p50'])} giây, chậm nhất {so(late['max'])} giây. Nến cuối đến lúc {datetime.fromtimestamp(late['last'],VN):%H:%M:%S %d/%m}.</p>''')
-        st.slider('Ngưỡng cho phép (giây)',1,60,5,key='limit',help='Kéo để xem bao nhiêu nến vượt ngưỡng. Đường nét đứt trên biểu đồ là ngưỡng.')
+        st.slider('Ngưỡng cho phép (giây)',1,60,key='limit',help='Kéo để xem bao nhiêu nến vượt ngưỡng. Đường nét đứt trên biểu đồ là ngưỡng.')
         st.html(f'<div class="ket {"ok" if ok else "loi"}">{"Trong ngưỡng" if ok else "Vượt ngưỡng"}: {over}/{late["n"]} nến trễ hơn {limit} giây</div>')
 
 def chart(symbol,window,rows,news,alerts,layers):
@@ -302,7 +311,7 @@ def chart_panel(symbol,window,rows,news,alerts):
         with st.container(horizontal=True,vertical_alignment='bottom',horizontal_alignment='distribute'):
             st.segmented_control('Khung nến',list(KHUNG),format_func=KHUNG.get,key='window',required=True,on_change=doi_khung)
             st.segmented_control('Khoảng xem',list(XEM),key='xem',required=True,on_change=ve_moi_nhat)
-            layers=st.pills('Hiện trên biểu đồ',LOP,default=LOP,selection_mode='multi',key='lop')
+            layers=st.pills('Hiện trên biểu đồ',LOP,selection_mode='multi',key='lop')
             st.button('Mới nhất',icon=':material/last_page:',on_click=ve_moi_nhat,help='Đưa biểu đồ về nến cuối')
         fig,frame,has_news=chart(symbol,window,rows,news,alerts,layers)
         st.plotly_chart(fig,width='stretch',key='ohlcv_chart',theme=None,config=dict(scrollZoom=False,displaylogo=False,displayModeBar=False))
@@ -321,7 +330,7 @@ def news_panel(symbol,news,rows):
             return
         count={k:sum(v['label']==k for v in news) for k in NHAN}
         st.html('<div class="ty-le">'+''.join(f'<div class="bg-{k}" style="flex:{c}">{c} {NHAN[k].lower()}</div>' for k,c in count.items() if c)+'</div>')
-        pick=st.segmented_control('Lọc tin',['all',*NHAN],default='all',format_func=lambda k:NHAN.get(k,'Tất cả'),key='loc_tin',required=True,label_visibility='collapsed')
+        pick=st.segmented_control('Lọc tin',['all',*NHAN],format_func=lambda k:NHAN.get(k,'Tất cả'),key='loc_tin',required=True,label_visibility='collapsed')
         shown=[v for v in news if pick in ('all',v['label'])][:15]
         with st.container(height=360,border=False,key='ds_tin'):
             if not shown: st.html(f'<div class="trong"><b>Không có tin {NHAN[pick].lower()}</b>Chọn Tất cả để xem các tin khác.</div>')
@@ -340,7 +349,7 @@ def alert_panel(symbol,alerts):
         if not alerts:
             st.html(f'<div class="trong"><b>Chưa có cảnh báo cho {COINS[symbol]}</b>Flink báo khi một nến biến động quá 3 lần độ lệch chuẩn của 20 nến trước đó.</div>')
             return
-        order=st.segmented_control('Sắp xếp',['Mới nhất','Mạnh nhất'],default='Mới nhất',key='xep',required=True,label_visibility='collapsed')
+        order=st.segmented_control('Sắp xếp',['Mới nhất','Mạnh nhất'],key='xep',required=True,label_visibility='collapsed')
         shown=(sorted(alerts,key=lambda v:-abs(v['number'])) if order=='Mạnh nhất' else alerts)[:15]
         top=max(abs(v['number']) for v in alerts)
         rows=nen(symbol,'15m')
@@ -375,6 +384,7 @@ def verify_panel(symbol):
 
 @st.fragment(run_every=refresh)
 def render():
+    giu_lua_chon()
     symbol,window=state.symbol,state.window
     _,received,rejected=live.store.snapshot(symbol,'1m')
     rows=nen(symbol,window)
