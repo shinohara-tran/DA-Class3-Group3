@@ -57,3 +57,13 @@ def test_click_alert_moves_chart_and_click_coin_resets(monkeypatch):
     assert left < (moment + timedelta(hours=7)).replace(tzinfo=None).isoformat() < right
     at.button(key="chon_ETH").click().run()
     assert not at.exception and at.session_state["symbol"] == "ETH/USD" and at.session_state["focus"] is None
+
+
+def test_15m_bars_merge_real_1m_bars(monkeypatch):
+    """Nen 15 phut chi gop tu nen 1 phut: tong khoi luong giu nguyen, khong sinh nen o khoang trong."""
+    monkeypatch.setattr(dd, "LiveBars", FakeLive)
+    at = AppTest.from_file(str(HERE / "dashboard.py"), default_timeout=60).run()
+    fig = json.loads(at.get("plotly_chart")[0].proto.spec)
+    candles = next(t for t in fig["data"] if t["type"] == "candlestick")
+    assert at.session_state["window"] == "15m" and len(candles["x"]) == 85  # 422 nen cach 3 phut = 1266 phut
+    assert [t.split("KL ")[1] for t in candles["text"]][:2] == ["5,000000", "5,000000"]
