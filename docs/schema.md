@@ -32,7 +32,7 @@ Dữ liệu khớp lệnh (trade) và bar 1 phút theo thời gian thực từ A
 
 | Trường | Kiểu | Bắt buộc | Mô tả |
 | :--- | :--- | :---: | :--- |
-| `event_type` | `string` | Có | `"trade"` hoặc `"bar_1m"` |
+| `event_type` | `string` | Có | `"trade"`, `"bar_1m"` hoặc `"heartbeat"` (NIII-2: nhịp thời gian mỗi giây cho từng coin, `price` và `size` là `null`; chỉ để Flink chốt nến đúng giờ, nơi đọc khác phải bỏ qua) |
 | `symbol` | `string` | Có | Mã cặp coin theo Alpaca (VD: `"BTC/USD"`) |
 | `price` | `float` | Có | Giá khớp lệnh (USD); với `bar_1m` là giá đóng cửa (`close`) |
 | `size` | `float` | Có | Khối lượng khớp (đơn vị coin); với `bar_1m` là `volume` |

@@ -23,6 +23,8 @@ from alpaca.data.live.crypto import CryptoDataStream
 from confluent_kafka import Producer
 from dotenv import load_dotenv
 
+import heartbeat
+
 COINS = ["BTC/USD", "ETH/USD", "SOL/USD", "LTC/USD", "DOGE/USD"]
 TOPIC = "crypto.trades"
 
@@ -105,6 +107,7 @@ def main() -> int:
         default=0,
         help="So giay chay thu roi tu dung (0 = chay lien tuc den khi Ctrl+C)",
     )
+    parser.add_argument("--no-heartbeat", action="store_true", help="NIII-2: tat nhip thoi gian (de do do tre truoc khi sua)")
     args = parser.parse_args()
 
     load_dotenv()
@@ -193,11 +196,14 @@ def main() -> int:
         else:
             await stream_task
 
+    beat = None if args.no_heartbeat else heartbeat.start(kafka_producer, TOPIC)
     try:
         asyncio.run(run_stream())
     except KeyboardInterrupt:
         log.info("Nhan Ctrl+C, dang dung producer...")
     finally:
+        if beat:
+            beat.set()
         remaining = kafka_producer.flush(5)
         log.info(
             "Da dong producer | trade=%d | bar_1m=%d | loi=%d | chua_gui=%d",

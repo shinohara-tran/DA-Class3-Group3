@@ -21,6 +21,8 @@ from pathlib import Path
 from confluent_kafka import Producer
 from dotenv import load_dotenv
 
+import heartbeat
+
 TOPIC = "crypto.trades"
 DEFAULT_INPUT = Path("data/recordings/trades_24h.jsonl")
 
@@ -136,6 +138,8 @@ def main() -> int:
         args.shift_time,
     )
 
+    # Chi --stamp-now chay theo dong ho that; cac che do khac heartbeat gio hien tai se lam lenh cu bi coi la den muon.
+    beat = heartbeat.start(producer, args.topic) if args.stamp_now else None
     try:
         with input_path.open("r", encoding="utf-8") as f:
             for line in f:
@@ -194,6 +198,8 @@ def main() -> int:
                         payload["price"],
                     )
     finally:
+        if beat:
+            beat.set()
         remaining = producer.flush(5)
         log.info(
             "Hoan tat replay | tong=%d (trade=%d, bar_1m=%d) | loi=%d | chua_gui=%d",
