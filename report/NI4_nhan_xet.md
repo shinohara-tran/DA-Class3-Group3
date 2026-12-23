@@ -18,13 +18,15 @@ Người làm: Trần Hoàng. Code: `part1/app.py` (`validate_name`, tab NI-4). 
 
 1. 8/8 đầu vào rác được xử lý như thiết kế; 8/8 tên gõ sai vẫn khớp đúng người (`bang_ni4_go_sai.csv`).
 2. Sai dấu thanh hoặc sai vị trí dấu không ảnh hưởng (cosine bằng 1), vì mô hình tự bỏ dấu trước khi embed.
-3. Sai chữ cái ảnh hưởng nhiều hơn. Thấp nhất là `Đinh Thanh Tùg`: 0,7027, chỉ hơn người thứ hai 0,1199.
-4. Ngưỡng 0,65 nằm giữa người lạ giống nhất (0,625, Đặng Quốc Khánh với Đinh Thanh Tùng) và tên gõ sai thấp nhất (0,703).
+3. Sai chữ cái ảnh hưởng nhiều hơn. Thấp nhất là `Đinh Thanh Tùg`: 0,7037, chỉ hơn người thứ hai 0,1286.
+4. Ngưỡng 0,65 nằm giữa người lạ giống nhất (0,625, Đặng Quốc Khánh với Đinh Thanh Tùng) và tên gõ sai thấp nhất (0,704).
 5. Cosine cao không chứng minh là cùng một người: Trần Minh Hoàng và Nguyễn Đức Huy Hoàng đã đạt 0,72. Ngưỡng chỉ dùng để nhận ra người lạ.
 
-| Trước (báo gần nhất là Tùng, không cảnh báo) | Sau (có cảnh báo) |
-|---|---|
-| ![Trước](hinh_ni4_nguoi_la_truoc.png) | ![Sau](hinh_ni4_nguoi_la_sau.png) |
+Người lạ `Đặng Quốc Khánh`: gần nhất là Đinh Thanh Tùng (0,6246), app cảnh báo không đủ giống ai trong nhóm.
+
+![Người lạ có cảnh báo](hinh_ni4_nguoi_la_sau.png)
+
+Trước khi có ngưỡng 0,65, app chỉ báo thành viên gần nhất mà không cảnh báo, kể cả khi cosine chỉ 0,4096 ([ảnh trước khi sửa](hinh_ni4_nguoi_la_truoc.png), chụp với đầu vào khác).
 
 Ảnh khác: [chặn chuỗi toàn số](hinh_ni4_chan_toan_so.png), [bỏ emoji](hinh_ni4_bo_emoji.png), [gõ sai 1 chữ](hinh_ni4_go_sai_1_chu.png).
 

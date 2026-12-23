@@ -65,3 +65,9 @@ def test_app_runs_with_each_model(multilingual):
     at.toggle[0].set_value(True).run()
     assert not at.exception
     assert any("[UNK]" in w.value for w in at.warning) != multilingual
+
+
+def test_local_khop_taubyte():
+    """C02: cả 7 tên phải khớp vector lấy từ taubyte (cosine >= 0,999)."""
+    for r in app.load_reference_records():
+        assert app.cosine_sim(r["embedding"], app.embed_text(r["name"])[0]) >= 0.999, r["name"]

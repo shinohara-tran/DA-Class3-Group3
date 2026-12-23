@@ -53,7 +53,7 @@ NI1_CASES = [
 
 # NI-4: tên dài nhất của nhóm 20 ký tự; > 60 gần như chắc là dán nhầm đoạn văn.
 MAX_NAME_CHARS = 60
-# Người lạ giống thành viên nhất: 0,625 (Đặng Quốc Khánh - Đinh Thanh Tùng); tên gõ sai thấp nhất: 0,703 (Đinh Thanh Tùg).
+# Người lạ giống thành viên nhất: 0,625 (Đặng Quốc Khánh - Đinh Thanh Tùng); tên gõ sai thấp nhất: 0,704 (Đinh Thanh Tùg).
 # shortcut: ngưỡng chọn trên 3 tên lạ và 8 tên gõ sai, cần đo lại khi đổi mô hình hoặc thêm thành viên.
 MIN_MEMBER_COSINE = 0.65
 MAX_TOKENS = 256  # max_seq_length của all-MiniLM-L6-v2 trong sentence-transformers
@@ -140,7 +140,11 @@ def load_embedder(repo: str = MODEL_REPO):
     tok = Tokenizer.from_file(tok_path)
     tok.no_padding()
     tok.enable_truncation(MAX_TOKENS)
-    sess = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
+    options = ort.SessionOptions()
+    if repo == MODEL_REPO:
+        # C02: mức tối ưu mặc định làm vector "Nguyễn Đức Huy Hoàng" lệch taubyte (cosine 0,9962); mức BASIC khớp cả 7 tên.
+        options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+    sess = ort.InferenceSession(model_path, options, providers=["CPUExecutionProvider"])
     return tok, sess
 
 

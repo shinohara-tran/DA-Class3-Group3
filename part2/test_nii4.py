@@ -131,7 +131,12 @@ def main() -> int:
     parser.add_argument(
         "--live-before",
         action="store_true",
-        help="Chay truc tiep rag.retrieve + rag.generate goc (can Qdrant 8016 + Ollama 11434)",
+        help="Chay truc tiep rag.retrieve + rag.generate (bo qua guard; can Qdrant 8016 + Ollama 11434)",
+    )
+    parser.add_argument(
+        "--write-csv",
+        action="store_true",
+        help="Chi ghi de report/bang_2_3_nii4_truoc_sau.csv khi truyen co nay (mac dinh khong ghi de)",
     )
     args = parser.parse_args()
 
@@ -169,10 +174,11 @@ def main() -> int:
                 }
             )
 
-    with csv_out.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(report_rows[0].keys()))
-        writer.writeheader()
-        writer.writerows(report_rows)
+    if args.write_csv:
+        with csv_out.open("w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(report_rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(report_rows)
 
     valid_pass = 0
     print("\n=== 2. KIEM THU 10 CAU SEC HOP LE MO RONG (KHONG CHAN NHAM) ===")
@@ -198,7 +204,10 @@ def main() -> int:
 
     total_pass = bad_pass + valid_pass + eval_pass
     total_cases = len(BAD_CASES) + len(VALID_SEC_CASES) + eval_total
-    print(f"\nDa luu bang 6 cau truoc/sau: {csv_out}")
+    if args.write_csv:
+        print(f"\nDa luu bang 6 cau truoc/sau: {csv_out}")
+    else:
+        print(f"\nKhong ghi de {csv_out} (truyen --write-csv neu muon xuat lai file CSV).")
     print(
         f"TONG KET: {total_pass}/{total_cases} dat "
         f"(cau xau: {bad_pass}/{len(BAD_CASES)} | SEC mo rong: {valid_pass}/{len(VALID_SEC_CASES)} | eval_questions: {eval_pass}/{eval_total})"

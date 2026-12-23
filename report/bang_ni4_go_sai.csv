@@ -1,9 +1,9 @@
 loai_loi,ten_go_sai,ten_dung,cosine_voi_ten_dung,thanh_vien_gan_nhat,khop_dung_nguoi,cach_biet_nguoi_thu_2
-Sai thứ tự chữ,Trần Mihn Hoàng,Trần Minh Hoàng,0.7823,Trần Minh Hoàng,Có,0.2045
+Sai thứ tự chữ,Trần Mihn Hoàng,Trần Minh Hoàng,0.7818,Trần Minh Hoàng,Có,0.2042
 Thiếu 1 chữ,Trần Minh Hoàg,Trần Minh Hoàng,0.9211,Trần Minh Hoàng,Có,0.2355
-Sai 1 chữ,Trầm Minh Hoàng,Trần Minh Hoàng,0.8226,Trần Minh Hoàng,Có,0.1727
+Sai 1 chữ,Trầm Minh Hoàng,Trần Minh Hoàng,0.8177,Trần Minh Hoàng,Có,0.1657
 Sai dấu thanh,Tràn Minh Hoàng,Trần Minh Hoàng,1,Trần Minh Hoàng,Có,0.2785
 Lặp từ,Trần Minh Hoàng Hoàng,Trần Minh Hoàng,0.983,Trần Minh Hoàng,Có,0.2625
 Thiếu 1 chữ,Nguyễn Tiến Bìh,Nguyễn Tiến Bình,0.9056,Nguyễn Tiến Bình,Có,0.2176
-Thiếu 1 chữ,Đinh Thanh Tùg,Đinh Thanh Tùng,0.7027,Đinh Thanh Tùng,Có,0.1199
-Sai vị trí dấu,Nguyễn Đức Huy Hòang,Nguyễn Đức Huy Hoàng,1,Nguyễn Đức Huy Hoàng,Có,0.273
+Thiếu 1 chữ,Đinh Thanh Tùg,Đinh Thanh Tùng,0.7037,Đinh Thanh Tùng,Có,0.1286
+Sai vị trí dấu,Nguyễn Đức Huy Hòang,Nguyễn Đức Huy Hoàng,1,Nguyễn Đức Huy Hoàng,Có,0.2785

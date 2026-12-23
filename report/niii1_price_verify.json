@@ -1,8 +1,8 @@
 {
-  "generated_at_utc": "2026-12-22T17:28:44Z",
+  "generated_at_utc": "2026-12-22T19:09:46Z",
   "source": "redpanda",
   "external_exchange": "Coinbase Exchange (USD)",
-  "range_start_utc": "2026-12-11T16:56:00Z",
+  "range_start_utc": "2026-12-11T16:52:00Z",
   "range_end_utc": "2026-12-12T16:48:00Z",
   "tolerances_pct": {
     "flink_vs_alpaca": 0.1,
@@ -31,8 +31,8 @@
         "max_diff_pct": 0.3131
       },
       "alpaca_vs_coinbase": {
-        "n_compared": 1434,
-        "n_within_tol": 1434,
+        "n_compared": 1438,
+        "n_within_tol": 1438,
         "match_pct": 100.0,
         "exact_match_pct": 0.07,
         "median_diff_pct": 0.0042,
@@ -42,30 +42,30 @@
     },
     {
       "symbol": "ETH/USD",
-      "n_flink_1m": 91,
+      "n_flink_1m": 101,
       "flink_vs_alpaca": {
-        "n_compared": 91,
-        "n_within_tol": 88,
-        "match_pct": 96.7,
+        "n_compared": 101,
+        "n_within_tol": 97,
+        "match_pct": 96.04,
         "exact_match_pct": 0.0,
         "median_diff_pct": 0.0243,
-        "mean_diff_pct": 0.0336,
+        "mean_diff_pct": 0.034,
         "max_diff_pct": 0.203
       },
       "flink_vs_coinbase": {
-        "n_compared": 91,
-        "n_within_tol": 91,
+        "n_compared": 101,
+        "n_within_tol": 101,
         "match_pct": 100.0,
-        "exact_match_pct": 1.1,
-        "median_diff_pct": 0.0261,
-        "mean_diff_pct": 0.0344,
+        "exact_match_pct": 0.99,
+        "median_diff_pct": 0.0281,
+        "mean_diff_pct": 0.0356,
         "max_diff_pct": 0.2115
       },
       "alpaca_vs_coinbase": {
-        "n_compared": 1434,
-        "n_within_tol": 1434,
+        "n_compared": 1438,
+        "n_within_tol": 1438,
         "match_pct": 100.0,
-        "exact_match_pct": 0.91,
+        "exact_match_pct": 0.9,
         "median_diff_pct": 0.0055,
         "mean_diff_pct": 0.0076,
         "max_diff_pct": 0.0546
@@ -73,62 +73,62 @@
     },
     {
       "symbol": "SOL/USD",
-      "n_flink_1m": 98,
+      "n_flink_1m": 104,
       "flink_vs_alpaca": {
-        "n_compared": 98,
-        "n_within_tol": 76,
-        "match_pct": 77.55,
+        "n_compared": 104,
+        "n_within_tol": 80,
+        "match_pct": 76.92,
         "exact_match_pct": 0.0,
         "median_diff_pct": 0.0576,
-        "mean_diff_pct": 0.0761,
+        "mean_diff_pct": 0.0762,
         "max_diff_pct": 0.2833
       },
       "flink_vs_coinbase": {
-        "n_compared": 98,
-        "n_within_tol": 98,
+        "n_compared": 104,
+        "n_within_tol": 104,
         "match_pct": 100.0,
-        "exact_match_pct": 4.08,
-        "median_diff_pct": 0.0533,
-        "mean_diff_pct": 0.074,
+        "exact_match_pct": 3.85,
+        "median_diff_pct": 0.0537,
+        "mean_diff_pct": 0.0752,
         "max_diff_pct": 0.3101
       },
       "alpaca_vs_coinbase": {
-        "n_compared": 1434,
-        "n_within_tol": 1434,
+        "n_compared": 1438,
+        "n_within_tol": 1438,
         "match_pct": 100.0,
-        "exact_match_pct": 2.44,
+        "exact_match_pct": 2.43,
         "median_diff_pct": 0.0147,
-        "mean_diff_pct": 0.0172,
+        "mean_diff_pct": 0.0173,
         "max_diff_pct": 0.072
       }
     },
     {
       "symbol": "LTC/USD",
-      "n_flink_1m": 32,
+      "n_flink_1m": 40,
       "flink_vs_alpaca": {
-        "n_compared": 32,
-        "n_within_tol": 0,
-        "match_pct": 0.0,
+        "n_compared": 40,
+        "n_within_tol": 1,
+        "match_pct": 2.5,
         "exact_match_pct": 0.0,
-        "median_diff_pct": 0.2944,
-        "mean_diff_pct": 0.2904,
-        "max_diff_pct": 0.4365
+        "median_diff_pct": 0.2896,
+        "mean_diff_pct": 0.2895,
+        "max_diff_pct": 0.5603
       },
       "flink_vs_coinbase": {
-        "n_compared": 32,
-        "n_within_tol": 32,
-        "match_pct": 100.0,
+        "n_compared": 40,
+        "n_within_tol": 38,
+        "match_pct": 95.0,
         "exact_match_pct": 0.0,
-        "median_diff_pct": 0.2823,
-        "mean_diff_pct": 0.2852,
-        "max_diff_pct": 0.4381
+        "median_diff_pct": 0.275,
+        "mean_diff_pct": 0.2862,
+        "max_diff_pct": 0.5903
       },
       "alpaca_vs_coinbase": {
-        "n_compared": 1434,
-        "n_within_tol": 1434,
+        "n_compared": 1438,
+        "n_within_tol": 1438,
         "match_pct": 100.0,
         "exact_match_pct": 0.49,
-        "median_diff_pct": 0.0343,
+        "median_diff_pct": 0.0342,
         "mean_diff_pct": 0.0382,
         "max_diff_pct": 0.2823
       }
@@ -155,10 +155,10 @@
         "max_diff_pct": 0.2111
       },
       "alpaca_vs_coinbase": {
-        "n_compared": 1245,
-        "n_within_tol": 1245,
+        "n_compared": 1249,
+        "n_within_tol": 1249,
         "match_pct": 100.0,
-        "exact_match_pct": 1.93,
+        "exact_match_pct": 1.92,
         "median_diff_pct": 0.0214,
         "mean_diff_pct": 0.0263,
         "max_diff_pct": 0.1279
@@ -166,34 +166,53 @@
     }
   ],
   "overall": {
-    "n_flink_1m": 647,
+    "n_flink_1m": 671,
     "flink_vs_alpaca": {
-      "n_compared": 647,
-      "n_within_tol": 566,
-      "match_pct": 87.48,
+      "n_compared": 671,
+      "n_within_tol": 580,
+      "match_pct": 86.44,
       "exact_match_pct": 0.0,
-      "median_diff_pct": 0.0297,
-      "mean_diff_pct": 0.0536,
-      "max_diff_pct": 0.4365
+      "median_diff_pct": 0.0303,
+      "mean_diff_pct": 0.0563,
+      "max_diff_pct": 0.5603
     },
     "flink_vs_coinbase": {
-      "n_compared": 646,
-      "n_within_tol": 646,
-      "match_pct": 100.0,
-      "exact_match_pct": 0.77,
-      "median_diff_pct": 0.0292,
-      "mean_diff_pct": 0.0525,
-      "max_diff_pct": 0.4381
+      "n_compared": 670,
+      "n_within_tol": 668,
+      "match_pct": 99.7,
+      "exact_match_pct": 0.75,
+      "median_diff_pct": 0.0299,
+      "mean_diff_pct": 0.0556,
+      "max_diff_pct": 0.5903
     },
     "alpaca_vs_coinbase": {
-      "n_compared": 6981,
-      "n_within_tol": 6981,
+      "n_compared": 7001,
+      "n_within_tol": 7001,
       "match_pct": 100.0,
-      "exact_match_pct": 1.15,
+      "exact_match_pct": 1.14,
       "median_diff_pct": 0.0107,
       "mean_diff_pct": 0.0187,
       "max_diff_pct": 0.2823
     }
   },
-  "outliers_over_coinbase_tol": []
+  "outliers_over_coinbase_tol": [
+    {
+      "symbol": "LTC/USD",
+      "window_start": "2026-12-11T17:42:00Z",
+      "flink_close": 39.593908629,
+      "alpaca_close": 39.817,
+      "coinbase_close": 39.829,
+      "diff_coinbase_pct": 0.5903,
+      "trade_count": 1
+    },
+    {
+      "symbol": "LTC/USD",
+      "window_start": "2026-12-11T17:04:00Z",
+      "flink_close": 38.9244,
+      "alpaca_close": 38.7345,
+      "coinbase_close": 38.725,
+      "diff_coinbase_pct": 0.5149,
+      "trade_count": 1
+    }
+  ]
 }
