@@ -241,8 +241,11 @@ def translate_to_english(question, model=None, ollama_url=None):
 # Người hỏi và báo cáo dùng chữ khác nhau: thêm cách viết của báo cáo vào câu dùng để tìm, mô hình vẫn đọc câu hỏi gốc.
 WORDING = (
     (re.compile(r'\b(?:why|drove|drives?|driven|caused?|reasons?|factors?|explain|contribut\w+)\b.*\b(?:revenues?|sales|income|profits?|margins?|loss(?:es)?|money|growth|earnings)\b', re.I),
-     ' increased decreased compared to prior year primarily due to driven by'),
+     ' increased decreased compared to prior year. The increase in revenue was primarily driven by, partially offset by'),
+    (re.compile(r'^(?=.*\bTSMC\b)(?=.*\bTaiwan\b)(?=.*(?:politic|China|Chinese|\bwar\b|tension|conflict))', re.I),  # TSMC gọi Đài Loan, Trung Quốc là R.O.C., P.R.C.
+     ' relations between the R.O.C. and the P.R.C.'),
     (re.compile(r'\bgeopolitic', re.I), ' political tension military conflicts between governments'),
+    (re.compile(r'\bcompet(?:e|es|ing|ition|itive|itors?)\b', re.I), ' faces competition from companies such as'),
 )
 
 def smart_retrieve(question, k=5, method='sparse_dense', api_url=None, model=None, ollama_url=None, years=()):
@@ -282,6 +285,27 @@ def distinct(rows):
             marks.append(mark)
     return kept
 
+TABLE_ROW = re.compile(r'.+ = .+ Unit: ')
+
+def whole_table(row, search):
+    """Bảng dài bị cắt thành hai đoạn, đoạn sau chỉ lặp lại dòng cuối của đoạn trước: từng làm mất dòng iPhone trong doanh thu của Apple.
+    Dò theo dòng lặp lại đó để ghép trả các dòng đầu bảng. search: hàm tìm thêm khi đoạn trước chưa có trong tay."""
+    head, _, body = row['full_text'].strip().partition('\n\n')
+    first = body.split('\n', 1)[0]
+    if not TABLE_ROW.match(first):
+        return row['full_text'].strip()
+    for other in search(first):
+        if (other.get('ticker'), other.get('fiscal_year')) != (row.get('ticker'), row.get('fiscal_year')):
+            continue
+        before, found, _ = other.get('full_text', '').partition('\n' + first)
+        lines = before.split('\n') if found else []
+        start = len(lines)
+        while start and TABLE_ROW.match(lines[start-1]):
+            start -= 1
+        if lines[start:]:
+            return '\n'.join([head, '', *lines[start:][-8:], body])
+    return row['full_text'].strip()
+
 _checked = set()  # địa chỉ dịch vụ tìm kiếm đã kiểm tra đúng kho, khỏi hỏi lại ở mỗi lần tìm
 
 def check_backend(base):
@@ -310,11 +334,15 @@ def retrieve(question, k=5, method='sparse_dense', api_url=None, tickers=None, y
     result = request_json(base+'/api/search',payload)
     if year:
         result['results'] = [row for row in result.get('results',[]) if row.get('fiscal_year') == f'FY{year}']
+    def around(line):
+        """Các đoạn vừa tìm được, không có thì tìm riêng dòng này."""
+        yield from result['results']
+        yield from request_json(base+'/api/search', payload | {'query':line,'k':10}).get('results',[])
     sources = []
     for row in (result.get('results',[]) if year else distinct(result.get('results',[])))[:k]:
-        text = row.get('full_text','').strip()
-        if not text:
+        if not row.get('full_text','').strip():
             continue
+        text = whole_table(row, around)
         sources.append(Source(f'S{len(sources)+1}', row.get('company_name',''),
             row.get('ticker',''), row.get('form_type',''), row.get('fiscal_year',''),
             row.get('section_title',''), text[:min(2500,14000//k)]))
@@ -343,7 +371,8 @@ def generate(question, sources, model=None, ollama_url=None, on_text=None):
         'Preserve company, year/quarter, units and numbers. Answer in the language of the question. '
         'Do not calculate or invent unsupported figures. If sources do not answer the question, '
         'set insufficient_evidence=true, answer="", citations=[]. '
-        'Otherwise give a concise answer and cite supporting source IDs in citations, e.g. ["S1"]. '
+        'Otherwise answer in your own words in at most 6 sentences: the direct answer first, then each distinct reason, '
+        'example, consequence or support that the sources give. Cite supporting source IDs in citations, e.g. ["S1"]. '
         'Only cite IDs present in SOURCES. Return the required JSON object.')
     result = chat(system, f'SOURCES:\n{context}\n\nQUESTION:\n{question}', model, ollama_url, format=SCHEMA,
                   on_text=on_text and (lambda text: on_text(written_so_far(text))))
@@ -381,18 +410,39 @@ def generate_per_company(query, sources, tickers, model=None, ollama_url=None, o
         return '', [], 'insufficient_evidence'
     return '\n\n'.join(parts), citations, 'answered'
 
+TRANSLATE = ('Translate the TEXT into the language of the QUESTION. '
+    'Keep company names, tickers, numbers, years, units and ** markers exactly. Add nothing. '
+    'For Vietnamese use: open source software = phần mềm mã nguồn mở, cloud = điện toán đám mây, '
+    'operating margin = biên lợi nhuận hoạt động. Output only the translation.')
+TRANSLATE_AGAIN = ('Bạn là biên dịch viên Anh - Việt. Dịch toàn bộ TEXT sang tiếng Việt tự nhiên, dịch cả tính từ và chức danh, '
+    'giữ nguyên tên riêng và con số. Không dùng chữ Trung Quốc, không để sót cụm tiếng Anh. Chỉ viết bản dịch, không nhắc lại câu hỏi.')
+
+FOREIGN = re.compile(r'[\u0370-\u1dff\u2e80-\ud7ff]')  # chữ Trung, Nga, Thái...: mô hình 3B hay chèn vào giữa câu tiếng Việt
+
+def left_in_english(text, english):
+    """Còn nguyên cụm tiếng Anh chưa dịch, như "highly dependent"."""
+    pairs = lambda t: set(re.findall(r'(?=\b([a-z]{4,} [a-z]{4,})\b)', t))
+    return bool(pairs(text) & pairs(english))
+
 def translate_answer(text, question, model=None, ollama_url=None, on_text=None):
-    """Dịch câu trả lời tiếng Anh sang ngôn ngữ của câu hỏi; lỗi thì giữ bản tiếng Anh."""
+    """Dịch câu trả lời tiếng Anh sang ngôn ngữ của câu hỏi. Bản dịch vỡ thì dịch lại một lần, vẫn vỡ hoặc lỗi thì giữ bản tiếng Anh."""
+    best = ''
+    for prompt in (TRANSLATE, TRANSLATE_AGAIN):
+        done = _translate(prompt, text, question, model, ollama_url, on_text)
+        if done and (FOREIGN.search(question) or not FOREIGN.search(done)):
+            best = done
+            if FOREIGN.search(question) or not left_in_english(done, text):
+                break
+    return best or text
+
+def _translate(prompt, text, question, model, ollama_url, on_text):
     try:
-        result = chat('Translate the TEXT into the language of the QUESTION. '
-            'Keep company names, tickers, numbers, years, units and ** markers exactly. Add nothing. '
-            'For Vietnamese use: open source software = phần mềm mã nguồn mở, cloud = điện toán đám mây, '
-            'operating margin = biên lợi nhuận hoạt động. Output only the translation.',
-            f'QUESTION:\n{question}\n\nTEXT:\n{text}', model, ollama_url, num_predict=1024, on_text=on_text)
-        done = result.get('done') is True and result.get('done_reason') != 'length'
-        return (result['message']['content'].strip() if done else '') or text
+        result = chat(prompt, f'QUESTION:\n{question}\n\nTEXT:\n{text}', model, ollama_url, num_predict=1024, on_text=on_text)
+        if result.get('done') is not True or result.get('done_reason') == 'length':
+            return ''
+        return result['message']['content'].strip().removeprefix(question).strip()
     except (RuntimeError, KeyError, TypeError):
-        return text
+        return ''
 
 IN_STORE = 'Kho chỉ có báo cáo của 13 công ty: ' + ', '.join(NAMES.values()) + '.'
 
@@ -508,7 +558,11 @@ def ask(question, k=5, method='sparse_dense', smart=True, periods=True, progress
     answer_en = ''
     # Câu chỉ hỏi một con số thì không dịch: dịch con số trần, model bịa thêm chữ.
     if status == 'answered' and not check and needs_translation(question) and query != question:  # model 3B viết thẳng tiếng Việt hay vỡ chữ: trả lời tiếng Anh rồi dịch
-        answer_en, text = text, translate_answer(text, question, *llm, on_text)
+        translated = translate_answer(text, question, *llm, on_text)
+        if translated != text:
+            answer_en, text = text, translated
+        else:
+            note = f'{note} Chưa dịch được nên hiện nguyên văn tiếng Anh.'.strip()
     return Answer(original,text,citations,sources,status,round(retrieved-start,3),
                   round(time.perf_counter()-retrieved,3),search_query=query,tickers=tickers,mode=mode,answer_en=answer_en,
                   normalized=question,years=years,figure_note=figure_note,year_note=note)

@@ -49,7 +49,7 @@ def test_vietnamese_question_translated_and_filtered(monkeypatch):
     fake_backend(monkeypatch, calls)
     sources, query, tickers, mode = rag.smart_retrieve(Q09, k=3)
     assert query == 'What cloud competition risks does Microsoft face?'
-    assert mode == 'filter' and calls[0]['tickers'] == ['MSFT'] and calls[0]['query'] == query
+    assert mode == 'filter' and calls[0]['tickers'] == ['MSFT'] and calls[0]['query'].startswith(query)
 
 
 def test_unknown_company_falls_back_to_full_search(monkeypatch):
@@ -210,9 +210,11 @@ def test_cause_question_searches_with_report_wording(monkeypatch):
     calls = []
     fake_backend(monkeypatch, calls)
     _, query, _, _ = rag.smart_retrieve('Why did Intel lose money in 2024?', k=2)
-    assert 'primarily due to' in calls[0]['query'] and 'primarily due to' not in query  # mô hình vẫn đọc câu hỏi gốc
+    assert 'primarily driven by' in calls[0]['query'] and 'primarily driven by' not in query  # mô hình vẫn đọc câu hỏi gốc
     rag.smart_retrieve('What risks does Tesla describe?', k=2)
     assert calls[1]['query'] == 'What risks does Tesla describe?'
+    rag.smart_retrieve('What geopolitical risks does TSMC describe related to Taiwan?', k=2)
+    assert 'between the R.O.C. and the P.R.C.' in calls[2]['query']
 
 
 def test_same_context_size_everywhere_and_streams(monkeypatch):
@@ -249,3 +251,29 @@ def test_name_absent_from_every_source_is_not_answered(monkeypatch):
 ])
 def test_guard_blocks_only_what_it_should(question, allowed):
     assert rag.check_question(question).allowed is allowed
+
+
+def test_broken_translation_is_redone_then_falls_back(monkeypatch):
+    english = 'Tesla is highly dependent on the services of Elon Musk.'
+    question = 'Tesla phụ thuộc vào Elon Musk như thế nào?'
+
+    def translate(*replies):
+        replies = list(replies)
+        monkeypatch.setattr(rag, 'chat', lambda *a, **k: {'done': True, 'message': {'content': replies.pop(0)}})
+        return rag.translate_answer(english, question)
+    broken, good = 'Tesla là highly dependent trên Elon Musk, người既是 CEO', 'Tesla phụ thuộc rất nhiều vào Elon Musk.'
+    assert translate(good) == good
+    assert translate(broken, f'{question}\n\n{good}') == good
+    assert translate(broken, broken) == english
+
+
+def test_table_cut_between_two_chunks_is_joined_again(monkeypatch):
+    """Đoạn sau chỉ lặp lại dòng iPad: phải ghép trả dòng iPhone và Mac, nếu không câu "nhóm nào lớn nhất" sẽ sai."""
+    row = lambda name, n: f'{name}: 2023 = {n}; 2022 = 1. Unit: millions of USD.'
+    first = {'ticker': 'AAPL', 'fiscal_year': 'FY2023', 'full_text': '[Apple | FY2023]\n\nNote 2\n' + '\n'.join([row('iPhone', 200583), row('Mac', 29357), row('iPad', 28300)])}
+    second = {'ticker': 'AAPL', 'fiscal_year': 'FY2023', 'full_text': '[Apple | FY2023]\n\n' + '\n'.join([row('iPad', 28300), row('Services', 85200)])}
+    asked = []
+    search = lambda line: asked.append(line) or [second, {**first, 'fiscal_year': 'FY2024'}, first]
+    joined = rag.whole_table(second, search)
+    assert [line.split(':')[0] for line in joined.split('\n')] == ['[Apple | FY2023]', '', 'iPhone', 'Mac', 'iPad', 'Services']
+    assert asked == [row('iPad', 28300)] and rag.whole_table(first, search) == first['full_text']
