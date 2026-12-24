@@ -23,7 +23,7 @@ MAU = {
 }
 METHOD = {'sparse_dense':'Từ khóa và ý nghĩa','bm25_dense':'BM25 và ý nghĩa','rerank':'Có xếp hạng lại'}
 MODES = {'table':'Đọc thẳng dòng số trong bảng của báo cáo, không qua mô hình ngôn ngữ','per_company':'Lấy đoạn riêng cho từng công ty','filter':'Chỉ tìm trong báo cáo của công ty được nhắc','baseline':'Tìm trên toàn bộ kho','file':'Chỉ tìm trong tệp bạn tải lên'}
-MAU_TEP = ['Tóm tắt nội dung chính của tài liệu này','Tài liệu nêu những con số quan trọng nào?','Tài liệu đưa ra kết luận gì?']
+MAU_TEP = ['Tóm tắt nội dung chính của tài liệu này','Tài liệu đưa ra kết luận gì?']
 KHONG_TRA_LOI = {
     'no_company':('Công ty này không có trong kho',''),
     'not_reported':('Báo cáo không ghi chỉ tiêu này','Công ty không công bố con số này trong báo cáo năm, nên app không tự tính thay.'),

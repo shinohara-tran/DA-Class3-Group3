@@ -293,3 +293,11 @@ def test_largest_product_is_compared_by_code_not_by_the_model():
     for question, *sources in ((q02, source('S1', products[1:])), (q02, source('S1', places)), ('Which segment had the highest revenue?', source('S1', products)),
                                ('Why did the largest product sales decrease?', source('S1', products))):
         assert ask(question, *sources) is None  # bảng thiếu dòng, sai loại bảng, câu hỏi khác: để mô hình đọc
+
+
+def test_trend_of_reported_figure_is_not_a_price_forecast():
+    """"có tăng không" chỉ bị chặn khi hỏi giá hoặc tương lai."""
+    for question in ('Doanh thu Apple năm 2023 có tăng không?', 'Lợi nhuận Tesla 2024 có giảm không?', 'Chi phí nghiên cứu của Meta tăng lên bao nhiêu?'):
+        assert rag.check_question(question).allowed, question
+    for question in ('NVDA có tăng không?', 'Cổ phiếu Tesla có giảm không?', 'Doanh thu Apple năm sau có tăng không?', 'Giá NVDA lên bao nhiêu?'):
+        assert rag.check_question(question).status == 'out_of_scope_advice', question
