@@ -44,6 +44,8 @@ Câu hỏi khác (rủi ro, chiến lược, nguyên nhân) cần hai dịch v�
 1. Ollama: cài từ https://ollama.com, rồi `ollama pull qwen2.5:3b`.
 2. API tìm kiếm của đồ án trước, repo [BTL-th-y-Hi-u](https://github.com/shinohara-tran/BTL-th-y-Hi-u). Làm theo mục "Nạp bộ dữ liệu cuối" trong README của repo đó, sau đó chạy `python -m hybrid_search.cli serve --port 8016`. Nếu đã có sẵn container Qdrant của nhóm thì dùng `part2/start_search_backend.ps1`.
 
+Muốn hỏi tài liệu của mình, chọn "Tệp của bạn" rồi tải lên một tệp PDF, DOCX hoặc TXT. Phần này chỉ cần Ollama: app tự đọc tệp, cắt đoạn và tìm bằng BM25. PDF scan không có lớp chữ thì chưa đọc được.
+
 Đo thời gian và lưu câu trả lời của bộ đánh giá: `python part2/measure_speed.py`. Tạo lại bảng số liệu từ kho: `python part2/build_facts.py <đường dẫn chunks.jsonl>`.
 
 ## Phần III: giá crypto và cảm xúc tin tức
