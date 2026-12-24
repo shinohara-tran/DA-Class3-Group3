@@ -41,3 +41,14 @@ Lần chạy ngày 24/12 (`part2/evidence/U06_lan_chay_24_12.json`) được 14/
 - Q09 chưa nêu tên AWS và Google.
 - Điểm do Claude chấm theo đáp án II06 và cách chấm II07, nhóm cần duyệt lại.
 - Câu chữ có thể khác nhau giữa các lần chạy, nên ảnh không trùng từng chữ với file kết quả.
+
+
+## Kiểm tra Q02 trên ứng dụng sau sửa
+
+Tùng chạy lại đúng câu Q02 trên ứng dụng và cung cấp ảnh bên dưới. Ứng dụng trả tổng doanh thu FY2023 là 383.285 triệu USD, iPhone đóng góp lớn nhất với 200.583 triệu USD (52,3%), Services đứng thứ hai với 85.200 triệu USD (22,2%). Nguồn S2 hiển thị Apple 10-K FY2023 cùng các dòng iPhone, Services và Total net sales. Giao diện ghi tìm 1,8 giây và viết câu trả lời 0,0 giây.
+
+Kết quả này xác nhận Q02 đạt 2/2 sau sửa. Tổng 15/20 là kết quả của chín câu trong lần chạy đầy đủ cộng Q02 kiểm tra lại sau sửa. File U06_lan_chay_24_12.json vẫn giữ nguyên để bảo toàn bản ghi trước sửa. Mục Cài đặt đóng trong ảnh nên ảnh không xác nhận riêng giá trị k và phương thức tìm kiếm.
+
+Bản ghi các giá trị đọc từ ảnh nằm ở [Q02_sau_sua_24_12_anh.json](../part2/evidence/Q02_sau_sua_24_12_anh.json). File này được chép từ minh chứng người dùng gửi, không phải JSON thô do backend xuất.
+
+![Q02 sau sửa trên ứng dụng](hinh_q02_sau_sua_24_12.png)

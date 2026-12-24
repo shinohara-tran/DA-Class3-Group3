@@ -1,0 +1,21 @@
+{
+  "id": "Q02",
+  "question": "What were Apple's total net sales in fiscal 2023, and which product category contributed the most?",
+  "evidence_type": "user-provided screenshot of the real app; transcribed visible values, not a raw backend response",
+  "screenshot": "report/hinh_q02_sau_sua_24_12.png",
+  "screenshot_sha256": "caa16517734bf629e4333cb9ad16be797c0df0f29082288d5bce4a0b07aa9cca",
+  "total_net_sales_million_usd": 383285,
+  "largest_category": "iPhone",
+  "largest_category_sales_million_usd": 200583,
+  "largest_category_share_percent": 52.3,
+  "second_category": "Services",
+  "second_category_sales_million_usd": 85200,
+  "cited_source": "S2",
+  "source_company": "Apple Inc.",
+  "source_form": "10-K",
+  "source_period": "FY2023",
+  "retrieval_seconds_displayed": 1.8,
+  "generation_seconds_displayed": 0.0,
+  "reviewed_score": 2,
+  "configuration_note": "Settings popover is closed in the screenshot; k and retrieval method were not independently visible."
+}
