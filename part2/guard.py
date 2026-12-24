@@ -107,9 +107,16 @@ ADVICE_PATTERNS: list[tuple[str, str]] = [
         "advice_vi",
     ),
     (
-        r"\b(du doan gia|du bao gia|dinh gia de mua|co tang khong|co giam khong|se tang hay giam|"
-        r"len bao nhieu|co phieu (nao|gi)\b.* (tang|giam|lai|lo|mua)|gia .* (ngay mai|tuan toi|thang toi|cuoi nam|nam toi|2026|2027))\b",
+        r"\b(du doan gia|du bao gia|dinh gia de mua|se tang hay giam|"
+        r"co phieu (nao|gi)\b.* (tang|giam|lai|lo|mua)|gia .* (ngay mai|tuan toi|thang toi|cuoi nam|nam toi|2026|2027))\b",
         "forecast_vi",
+    ),
+    (
+        # "Doanh thu Apple 2023 co tang khong?" hoi so da cong bo, chi chan khi khong neu chi tieu hoac hoi ve tuong lai
+        r"^(?:(?!.*\b(doanh thu|doanh so|loi nhuan|chi phi|tai san|no|bien|eps|thu nhap|von|dong tien|tien mat|co tuc|ty le|lai|lo|so luong)\b)"
+        r"|(?=.*\b(ngay mai|tuan toi|thang toi|nam toi|nam sau|quy toi|sap toi|tuong lai)\b))"
+        r".*\b(co tang khong|co giam khong|len bao nhieu)\b",
+        "forecast_vi_trend",
     ),
     (
         r"\b(should i buy|should i sell|should i hold|should i invest|buy or sell|is .* a good buy|"

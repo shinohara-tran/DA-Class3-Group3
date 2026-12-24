@@ -117,6 +117,22 @@ def test_clicking_around_while_waiting_keeps_question_and_sends_once(app, monkey
     assert not at.exception and len(calls) == 1 and "$383,285" in page(at) and not at.button(key="gui").disabled
 
 
+def test_uploaded_file_is_the_only_source(app, monkeypatch):
+    at, calls = app
+    monkeypatch.setattr(rag, "generate", lambda q, sources, **k: ("128,4 tỷ đồng", ["S1"], "answered"))
+    at.button_group(key="noi_tim").set_value("Tệp của bạn").run()
+    at.text_area(key="cau_hoi").set_value("Doanh thu Hoa Mai?").run()
+    at.button(key="gui").click().run()
+    assert not at.exception and "tải lên một tệp trước" in page(at)
+    at.session_state["tep"] = ("hoamai.txt", [("trang 7", "Doanh thu Hoa Mai đạt 128,4 tỷ đồng")])
+    finish(at.button(key="gui").click().run())
+    assert not at.exception and not calls and "hoamai.txt" in page(at) and "trang 7" in page(at) and "Chỉ tìm trong tệp" in page(at)
+    at.button_group(key="noi_tim").set_value("Kho 56 báo cáo").run()
+    at.text_area(key="cau_hoi").set_value("doanh thu tesla 2023").run()
+    at.button(key="gui").click().run()
+    assert not at.exception and "96,773" in page(at)  # quay lai kho van nhu cu
+
+
 def test_service_dying_midway_becomes_a_message(monkeypatch):
     from http.client import RemoteDisconnected
     def die(*a, **k):

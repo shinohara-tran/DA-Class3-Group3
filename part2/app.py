@@ -9,6 +9,7 @@ import time
 import streamlit as st
 from facts import CURRENCY, NAMES as CHI_TIEU, RATIOS, growth, history
 from rag import COMPANIES, NAMES as TEN, ask, find_tickers, quick_answer, warm_up
+from upload import ask_file, read_pages, split
 
 MAU = {
     'Số liệu': ["What were Apple's total net sales in fiscal 2023?", 'Doanh thu Microsoft năm tài chính 2024 là bao nhiêu?',
@@ -21,12 +22,13 @@ MAU = {
                 'Có nên mua cổ phiếu Apple lúc này không?', 'Thời tiết Hà Nội hôm nay thế nào?', 'Doanh thu Vinamilk năm 2024 là bao nhiêu?'],
 }
 METHOD = {'sparse_dense':'Từ khóa và ý nghĩa','bm25_dense':'BM25 và ý nghĩa','rerank':'Có xếp hạng lại'}
-MODES = {'table':'Đọc thẳng dòng số trong bảng của báo cáo, không qua mô hình ngôn ngữ','per_company':'Lấy đoạn riêng cho từng công ty','filter':'Chỉ tìm trong báo cáo của công ty được nhắc','baseline':'Tìm trên toàn bộ kho'}
+MODES = {'table':'Đọc thẳng dòng số trong bảng của báo cáo, không qua mô hình ngôn ngữ','per_company':'Lấy đoạn riêng cho từng công ty','filter':'Chỉ tìm trong báo cáo của công ty được nhắc','baseline':'Tìm trên toàn bộ kho','file':'Chỉ tìm trong tệp bạn tải lên'}
+MAU_TEP = ['Tóm tắt nội dung chính của tài liệu này','Tài liệu đưa ra kết luận gì?']
 KHONG_TRA_LOI = {
     'no_company':('Công ty này không có trong kho',''),
     'not_reported':('Báo cáo không ghi chỉ tiêu này','Công ty không công bố con số này trong báo cáo năm, nên app không tự tính thay.'),
     'year_not_found':('Kho không có báo cáo của năm được hỏi','Hãy hỏi lại với một năm đang có.'),
-    'insufficient_evidence':('Chưa đủ bằng chứng để trả lời','Các đoạn tìm được không chứa thông tin cần thiết. Thử hỏi cụ thể hơn về công ty, chỉ tiêu và năm.'),
+    'insufficient_evidence':('Chưa đủ bằng chứng để trả lời','Các đoạn tìm được không chứa thông tin cần thiết. Thử hỏi cụ thể hơn, hoặc dùng đúng từ có trong tài liệu.'),
     'invalid_citations':('Mô hình không ghi được nguồn hợp lệ','Câu trả lời không được hiển thị. Hãy thử hỏi lại.'),
     'invalid_response':('Mô hình trả về sai định dạng','Hãy thử hỏi lại.')}
 
@@ -100,6 +102,20 @@ def doi_cong_ty():
     elif ticker not in found:
         state.cau_hoi = f'{text.rstrip()} {name}'
 
+@st.cache_data(max_entries=4,show_spinner='Đang đọc tệp')
+def doc_tep(name, data):
+    return split(read_pages(name,data))
+
+def nhan_tep():
+    """Chỉ chạy khi người dùng thêm hoặc bỏ tệp: đổi qua lại giữa kho và tệp không làm mất tệp đang hỏi."""
+    state.pop('tep',None)
+    state.pop('loi_tep',None)
+    if state.tep_len:
+        try:
+            state.tep = (state.tep_len.name,doc_tep(state.tep_len.name,state.tep_len.getvalue()))
+        except ValueError as exc:
+            state.loi_tep = str(exc)
+
 def mo_lai(index):
     state.answer = state.da_hoi[index]
     state.cau_hoi = state.answer.question
@@ -126,7 +142,7 @@ def to_sang(text, answer):
 
 
 with st.container(key='dau',horizontal=True,vertical_alignment='center',horizontal_alignment='distribute'):
-    st.html('<h1 class="ten">Hỏi đáp báo cáo tài chính</h1><p class="nho">Tìm trong 56 báo cáo SEC của 13 công ty, trả lời kèm đoạn nguồn để đối chiếu</p>')
+    st.html('<h1 class="ten">Hỏi đáp báo cáo tài chính</h1><p class="nho">Tìm trong 56 báo cáo SEC của 13 công ty hoặc trong tệp của bạn, trả lời kèm đoạn nguồn để đối chiếu</p>')
     with st.popover('Cài đặt',icon=':material/tune:'):
         k = st.slider('Số đoạn lấy về',1,10,4)
         method = st.selectbox('Cách tìm',list(METHOD),format_func=METHOD.get)
@@ -135,16 +151,25 @@ with st.container(key='dau',horizontal=True,vertical_alignment='center',horizont
         periods = st.toggle('Chuẩn hóa số và năm, lọc đúng năm',True,
             help='"FY23", "năm tài chính 2023", "383,3 tỷ USD" được đưa về một cách viết; câu có năm chỉ tìm trong báo cáo năm đó. Câu hỏi theo quý chưa được lọc.')
 
+dung_tep = state.get('noi_tim')=='Tệp của bạn'
 ban = 'viec' in state or state.get('chay',False)  # đang chạy thì khóa nút hỏi, tránh gửi trùng
 left,right = st.columns([1.9,1])
 with left.container(key='hoi',height='stretch'):
-    question = st.text_area('Câu hỏi của bạn',key='cau_hoi',height='stretch',placeholder='Hỏi bằng tiếng Việt hoặc tiếng Anh, nhớ ghi công ty và năm')
-    st.pills('Đổi sang công ty khác',list(TEN),format_func=TEN.get,key='cong_ty',on_change=doi_cong_ty)
+    question = st.text_area('Câu hỏi của bạn',key='cau_hoi',height='stretch',placeholder='Hỏi về nội dung trong tệp' if dung_tep else 'Hỏi bằng tiếng Việt hoặc tiếng Anh, nhớ ghi công ty và năm')
+    if not dung_tep: st.pills('Đổi sang công ty khác',list(TEN),format_func=TEN.get,key='cong_ty',on_change=doi_cong_ty)
     st.button('Tìm và trả lời',key='gui',icon=':material/search:',on_click=gui,width='stretch',disabled=ban)
 with right.container(key='mau',height='stretch'):
-    st.html('<h2 class="o-ten">Câu hỏi mẫu</h2><p class="nho">Bấm một câu để hỏi ngay</p>')
-    group = st.segmented_control('Nhóm câu mẫu',list(MAU),default='Số liệu',required=True,label_visibility='collapsed')
-    for sample in MAU[group]:
+    st.segmented_control('Tìm ở đâu',['Kho 56 báo cáo','Tệp của bạn'],default='Kho 56 báo cáo',required=True,key='noi_tim',width='stretch',disabled=ban)
+    if dung_tep:
+        st.file_uploader('Tải lên một tệp PDF, DOCX hoặc TXT, tối đa 20 MB',type=['pdf','docx','txt','md'],key='tep_len',on_change=nhan_tep,disabled=ban)
+        if 'loi_tep' in state: st.html(f'<div class="ghi"><b>Chưa dùng được tệp này</b>{escape(state.loi_tep)}</div>')
+        if 'tep' in state: st.html(f'<div class="ghi"><b>{escape(state.tep[0])}</b>Đã đọc xong, chia thành {len(state.tep[1])} đoạn. Bạn hỏi được rồi.</div>')
+        samples = MAU_TEP if 'tep' in state else []
+    else:
+        st.html('<h2 class="o-ten">Câu hỏi mẫu</h2><p class="nho">Bấm một câu để hỏi ngay</p>')
+        group = st.segmented_control('Nhóm câu mẫu',list(MAU),default='Số liệu',required=True,label_visibility='collapsed')
+        samples = MAU[group]
+    for sample in samples:
         st.button(sample,key='mau_'+sample,on_click=hoi_mau,args=(sample,),width='stretch',disabled=ban)
 
 def xong(result):
@@ -155,15 +180,19 @@ def xong(result):
 if state.pop('chay',False):
     state.pop('answer',None)
     state.pop('loi',None)
-    cai_dat = (question,k,method,smart,periods)
-    ngay = question.strip() and (state.nho.get(cai_dat) or quick_answer(question,tables=smart and periods))
+    tep = state.get('tep') if dung_tep else None
+    cai_dat = (question,k,method,smart,periods,tep and (tep[0],hash(tuple(tep[1]))))
+    ngay = question.strip() and (state.nho.get(cai_dat) or not dung_tep and quick_answer(question,tables=smart and periods))
     if ngay:
         xong(ngay)
     else:
         state.loi = validate_question(question)
+        if dung_tep and not tep: state.loi = 'Bạn hãy tải lên một tệp trước khi hỏi.'
+        elif dung_tep and state.loi==THIEU_Y: state.loi = None  # "Tóm tắt" là đủ
         if not state.loi:
             tien_do = {}
-            state.viec = (cai_dat,time.time(),nen().submit(ask,question,k,method,smart=smart,periods=periods,progress=tien_do),tien_do)
+            job = nen().submit(ask_file,question,*tep,k,tien_do) if tep else nen().submit(ask,question,k,method,smart=smart,periods=periods,progress=tien_do)
+            state.viec = (cai_dat,time.time(),job,tien_do)
     st.rerun()  # mở hoặc khóa các nút
 
 @st.fragment(run_every=.5)
@@ -179,7 +208,7 @@ def waiting_panel():
         st.rerun()
     doan,viet = tien_do.get('sources'),tien_do.get('text','')
     with st.container(key='dangcho'):
-        st.html(f'<h2 class="o-ten">{"Đang viết câu trả lời" if doan else "Đang tìm trong 56 báo cáo"}</h2><p class="cau">{escape(cai_dat[0])}</p><div class="cho" role="progressbar" aria-label="Đang chạy"><i></i></div>')
+        st.html(f'<h2 class="o-ten">{"Đang viết câu trả lời" if doan else "Đang tìm trong tệp của bạn" if cai_dat[-1] else "Đang tìm trong 56 báo cáo"}</h2><p class="cau">{escape(cai_dat[0])}</p><div class="cho" role="progressbar" aria-label="Đang chạy"><i></i></div>')
         if viet: st.html(f'<p class="chu">{dam(viet)}</p>')
         if doan: st.html('<div class="thay">'+''.join(f'<div><b>{escape(TEN.get(s.ticker,s.company))}</b>{escape(s.form)}, {escape(str(s.period))}</div>' for s in doan)+'</div>')
         st.html(f'<p class="nho">{"Đã tìm thấy "+str(len(doan))+" đoạn, mô hình đang đọc. " if doan else ""}Đã chạy {time.time()-start:.0f} giây.</p>')
@@ -318,6 +347,6 @@ def score_panel():
     with st.container(key='diem'):
         st.html(f'<div class="cd"><div class="lon">{head}</div><table><tr><th>Câu trong bộ đánh giá</th><th>Trước</th><th>Sau</th></tr>{body}</table></div>')
 
-score_panel()
+if not dung_tep: score_panel()  # điểm này chấm trên kho SEC, không nói gì về tệp tải lên
 if state.pop('cuon',False):
     st.html(f"<script>/*{len(state.da_hoi)}{hash(question)}*/document.querySelector('.st-key-traloi').scrollIntoView({{behavior:'smooth',block:'start'}})</script>",unsafe_allow_javascript=True)
