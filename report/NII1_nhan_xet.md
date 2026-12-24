@@ -39,7 +39,7 @@ Lần chạy ngày 24/12 (`part2/evidence/U06_lan_chay_24_12.json`) được 14/
 
 - Năm câu còn 1/2 điểm vì thiếu ý (Q01, Q04, Q06, Q08, Q09). Q04 còn ghi nhầm chức danh của Elon Musk. Ở Q06 và Q08, đoạn tìm được có ý cần nêu nhưng mô hình bỏ qua.
 - Q09 chưa nêu tên AWS và Google.
-- Điểm do Claude chấm theo đáp án II06 và cách chấm II07, nhóm cần duyệt lại.
+- Điểm do Claude chấm theo đáp án II06 và cách chấm II07, Tùng đã duyệt ngày 24/12/2026.
 - Câu chữ có thể khác nhau giữa các lần chạy, nên ảnh không trùng từng chữ với file kết quả.
 
 
